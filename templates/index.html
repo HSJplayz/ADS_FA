@@ -1,0 +1,1753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoMind — Autocomplete & Autocorrect Engine</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:       #000000; /* Pure Black */
+      --surface:  #0a0a0a; 
+      --surface2: #141414; 
+      --surface3: #1f1f1f; 
+      --border:   rgba(255,255,255,.15);
+      --border2:  rgba(255,255,255,.05);
+      --purple:   #ffffff; /* White */
+      --purple-d: #d4d4d4; 
+      --purple-l: #ffffff; 
+      --teal:     #aaaaaa; /* Medium Grey */
+      --teal-d:   #888888;
+      --red:      #555555; /* Dark Grey */
+      --amber:    #ffffff; /* White Emphasis */
+      --text:     #ffffff; 
+      --text2:    #a3a3a3; 
+      --muted:    #666666;
+      --font-head:'Bricolage Grotesque', sans-serif;
+      --font-mono:'JetBrains Mono', monospace;
+    }
+
+
+    body {
+      background: var(--bg);
+      background-image: radial-gradient(circle, var(--border2) 1px, transparent 1px);
+      background-size: 26px 26px;
+      color: var(--text);
+      font-family: var(--font-mono);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    /* Subtle ambient corners using new earthy palette */
+    body::before {
+      content:'';
+      position:fixed; top:-200px; left:-200px;
+      width:550px; height:550px;
+      background:radial-gradient(circle, rgba(255,255,255,.03) 0%, transparent 70%); /* White glow */
+      pointer-events:none; z-index:0;
+    }
+    body::after {
+      content:'';
+      position:fixed; bottom:-150px; right:-150px;
+      width:450px; height:450px;
+      background:radial-gradient(circle, rgba(255,255,255,.02) 0%, transparent 70%); /* White glow */
+      pointer-events:none; z-index:0;
+    }
+
+    /* ── Header ── */
+    header {
+      width:100%; max-width:1100px;
+      display:flex; align-items:center; justify-content:space-between;
+      padding:1.3rem 2rem;
+      border-bottom:1px solid var(--border2);
+      position:relative; z-index:50;  /* above main so tooltips show */
+      overflow: visible;
+    }
+    .logo-wrap { display:flex; flex-direction:column; gap:2px; overflow:visible; }
+    .logo {
+      font-family:var(--font-head); font-size:1.6rem; font-weight:700;
+      background:linear-gradient(135deg, var(--amber), var(--purple));
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+      letter-spacing:-.03em;
+      /* Smooth and slow reveal */
+      animation: logoReveal 1.8s cubic-bezier(.22,1,.36,1) .1s both;
+    }
+    @keyframes logoReveal {
+      from { clip-path: inset(0 100% 0 0); }
+      to   { clip-path: inset(0 0%   0 0); }
+    }
+    .logo-cursor {
+      display:inline-block; width:2px; height:.9em;
+      background:var(--purple); border-radius:1px;
+      margin-left:3px; vertical-align:middle;
+      animation: cursorBlink 0.7s step-end infinite;
+    }
+    @keyframes cursorBlink {
+      0%,100% { opacity:1; } 50% { opacity:0; }
+    }
+    .logo-sub {
+      font-size:.56rem; color:var(--muted); letter-spacing:.08em;
+      text-transform:uppercase; margin-top:4px; display:flex; gap:6px; align-items:center;
+    }
+    .alg-badge {
+      position: relative; cursor: pointer; color: var(--text2);
+      border-bottom: 1px dashed var(--muted); transition: all .2s;
+    }
+    .alg-badge:hover { color: var(--text); border-bottom-color: var(--text); }
+    .alg-badge::after {
+      content: attr(data-tip);
+      position: absolute; top: calc(100% + 10px); left: 0;
+      width: 250px; padding: .65rem;
+      background: var(--surface2); border: 1px solid var(--border); border-radius: 4px;
+      color: var(--text); font-family: var(--font-mono); font-size: .65rem; font-weight: 400;
+      text-transform: none; letter-spacing: normal; white-space: normal; line-height: 1.45;
+      opacity: 0; pointer-events: none; transform: translateY(5px);
+      transition: all .2s cubic-bezier(0,0,0.2,1); z-index: 9999;
+      box-shadow: 0 4px 18px rgba(0,0,0,0.4);
+    }
+    .alg-badge:hover::after { opacity: 1; transform: translateY(0); }
+    .header-stats { display:flex; gap:1rem; flex-wrap:wrap; justify-content:flex-end; font-size:.68rem; color:var(--muted); }
+    .header-stat { display:flex; flex-direction:column; align-items:flex-end; gap:1px; }
+    .header-stat .hs-label { font-size:.55rem; text-transform:uppercase; letter-spacing:.08em; }
+    .header-stat .hs-value { color:var(--text); font-weight:600; font-size:.8rem; }
+    .header-stat.purple .hs-value { color:var(--purple); }
+    .header-stat.teal   .hs-value { color:var(--teal); }
+
+    /* ── Main layout ── */
+    main {
+      width:100%; max-width:1100px;
+      padding:2rem;
+      display:flex; flex-direction:column; gap:1.2rem;
+      position:relative; z-index:1;
+    }
+
+    /* ── Input Card ── */
+    .input-card {
+      background:var(--surface);
+      border:1px solid var(--border); border-left:3px solid var(--purple);
+      border-radius:10px; padding:1.4rem 1.6rem;
+    }
+
+    .mode-toggle {
+      display: flex;
+      gap: .5rem;
+      margin-bottom: 1rem;
+    }
+    .mode-btn {
+      font-family: var(--font-head);
+      font-size: .82rem;
+      font-weight: 600;
+      padding: .4rem 1.1rem;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all .2s;
+      letter-spacing: .03em;
+    }
+    .mode-btn.active-suggest {
+      background: rgba(124,107,255,.15);
+      border-color: var(--purple);
+      color: var(--purple);
+    }
+    .mode-btn.active-correct {
+      background: rgba(0,229,176,.15);
+      border-color: var(--teal);
+      color: var(--teal);
+    }
+
+    .search-row {
+      display: flex;
+      gap: .75rem;
+    }
+    #search-input {
+      flex: 1;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: .7rem 1rem;
+      font-family: var(--font-mono);
+      font-size: 1rem;
+      color: var(--text);
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    #search-input:focus { border-color: var(--text); box-shadow: 0 0 0 3px rgba(255,255,255,.12); }
+    #search-input.teal-focus:focus { border-color: var(--text); box-shadow: 0 0 0 3px rgba(255,255,255,.12); }
+
+    @keyframes inputPulse {
+      0%   { border-color: var(--border); box-shadow: 0 0 0 2px rgba(255,255,255,0); }
+      50%  { border-color: var(--text); box-shadow: 0 0 0 3px rgba(255,255,255,0.15); }
+      100% { border-color: var(--border); box-shadow: 0 0 0 2px rgba(255,255,255,0); }
+    }
+    #search-input.loading {
+      animation: inputPulse .8s infinite ease-in-out;
+    }
+    .btn-purple {
+      background: var(--surface3);
+      border: 1px solid var(--border);
+      color: var(--text);
+      box-shadow: 0 6px 16px rgba(0,0,0,.5);
+    }
+    .btn-purple:hover {
+      background: var(--text);
+      color: var(--bg);
+    }
+    .btn-teal {
+      background: var(--surface3);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .action-btn {
+      font-family: var(--font-head);
+      font-size: .85rem;
+      font-weight: 700;
+      padding: .7rem 1.4rem;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      transition: opacity .2s, transform .1s;
+      letter-spacing: .04em;
+    }
+    .action-btn:active { transform: scale(.97); }
+
+
+    /* ── Suggestions ── */
+    #suggestions-container { margin-top:1.2rem; }
+    .suggestions-label {
+      font-size:.65rem; color:var(--muted); text-transform:uppercase; letter-spacing:.1em;
+      margin-bottom:.6rem; display:flex; align-items:center; gap:.5rem;
+    }
+    .suggestions-label::before { content:''; display:block; width:3px; height:12px; background:var(--purple); border-radius:2px; }
+    .suggestion-list { list-style:none; display:flex; flex-direction:column; gap:.28rem; }
+    .suggestion-item {
+      position:relative;
+      display:flex; align-items:center; justify-content:space-between;
+      background:var(--surface2);
+      border:1px solid rgba(255,255,255,.04); border-radius:7px;
+      padding:.6rem 1rem; cursor:pointer; overflow:hidden;
+      transition:border-color .15s;
+      animation:slideIn .2s ease forwards; opacity:0;
+    }
+    .suggestion-item:hover { border-color:var(--border); }
+    @keyframes slideIn {
+      from { opacity:0; transform:translateY(-5px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+    .sug-freq-bg {
+      position:absolute; left:0; top:0; bottom:0;
+      border-radius:7px 0 0 7px; opacity:.08;
+      transition:width .5s ease; pointer-events:none;
+    }
+    .sug-freq-bg.p { background:var(--purple); }
+    .sug-freq-bg.t { background:var(--teal); }
+    .sug-left { display:flex; align-items:center; gap:.6rem; position:relative; z-index:1; }
+    .sug-rank {
+      font-size:.58rem; color:var(--muted); background:var(--surface3);
+      border:1px solid var(--border2); border-radius:4px;
+      padding:.1rem .32rem; min-width:26px; text-align:center;
+    }
+    /* First suggestion gets amber treatment — top pick stands out */
+    .suggestion-item.top-pick {
+      border-color: rgba(245,166,35,.25);
+      border-left: 2px solid var(--amber);
+      background: rgba(245,166,35,.04);
+    }
+    .suggestion-item.top-pick .sug-word { font-size:.95rem; font-weight:600; }
+    .suggestion-item.top-pick .sug-rank {
+      background: rgba(245,166,35,.15);
+      border-color: rgba(245,166,35,.4);
+      color: var(--amber);
+      font-weight:700;
+    }
+    .sug-word { font-size:.88rem; font-weight:500; }
+    .match-prefix { color:var(--purple); font-weight:700; }
+    .sug-right { display:flex; align-items:center; gap:.55rem; position:relative; z-index:1; }
+    .sug-dist {
+      font-size:.68rem; color:var(--teal);
+      background:rgba(0,229,176,.1); padding:.1rem .38rem; border-radius:4px;
+    }
+    .sug-freq-val { font-size:.68rem; color:var(--muted); min-width:38px; text-align:right; }
+    .no-results { color:var(--muted); font-size:.85rem; padding:.4rem 0; }
+
+    /* Viz panel */
+    .viz-placeholder {
+      color:var(--muted); font-size:.8rem;
+      text-align:center; padding:3rem;
+      border:1px dashed var(--border2); border-radius:8px;
+    }
+
+    /* ── Visualisation Panel ── */
+    .viz-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .tab-bar {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface2);
+    }
+    .tab-btn {
+      font-family: var(--font-head);
+      font-size: .78rem;
+      font-weight: 600;
+      padding: .75rem 1.2rem;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      letter-spacing: .03em;
+      border-bottom: 2px solid transparent;
+      transition: color .2s, border-color .2s;
+    }
+    .tab-btn.active {
+      color: var(--purple);
+      border-bottom-color: var(--purple);
+    }
+    .tab-btn.active.teal-tab {
+      color: var(--teal);
+      border-bottom-color: var(--teal);
+    }
+    .tab-content {
+      display: none;
+      padding: 1.5rem;
+      min-height: 220px;
+    }
+    .tab-content.active { display: block; }
+    /* Tab colored dots */
+    .tab-dot {
+      display:inline-block; width:6px; height:6px; border-radius:50%;
+      margin-right:.38rem; opacity:.7; vertical-align:middle;
+    }
+    .tab-btn.active .tab-dot { opacity:1; }
+    .trie-path-container {
+      overflow-x: auto;
+      padding-bottom: .5rem;
+    }
+    .trie-level {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+    .trie-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 0;
+    }
+    .trie-connector {
+      display: flex;
+      align-items: center;
+      padding-top: .9rem;
+      color: var(--muted);
+      font-size: .8rem;
+      padding-right: 2px;
+      padding-left: 2px;
+    }
+    .trie-node-chosen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .trie-char {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 2px solid var(--purple);
+      background: rgba(124,107,255,.15);
+      color: var(--purple);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .9rem;
+      font-weight: 600;
+      box-shadow: 0 0 10px rgba(124,107,255,.35);
+    }
+    .trie-char.root {
+      border-color: var(--muted);
+      background: transparent;
+      color: var(--muted);
+      font-size: .65rem;
+      box-shadow: none;
+    }
+    .trie-siblings {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      margin-top: .3rem;
+      align-items: center;
+    }
+    .trie-sibling-chip {
+      font-size: .65rem;
+      color: #3a3a5a;
+      background: rgba(255,255,255,.03);
+      border: 1px solid rgba(255,255,255,.06);
+      border-radius: 3px;
+      padding: 1px 5px;
+    }
+    .trie-more {
+      font-size: .6rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* ── DP Table ── */
+    .dp-table-wrap { overflow:auto; }
+    .dp-table { border-collapse:collapse; font-size:.75rem; }
+    .dp-table th, .dp-table td {
+      width:36px; height:36px; text-align:center;
+      border:1px solid rgba(255,255,255,.06); transition:background .08s, color .08s;
+    }
+    .dp-table th { background:var(--surface2); color:var(--teal); font-weight:600; }
+    .dp-table th.row-header { color:var(--purple); }
+    .dp-table td { color:transparent; }
+    .dp-table td.filled { color:var(--text2); }
+    .dp-table td.cur-cell {
+      background:rgba(255,210,50,.22); color:#ffd60a;
+      font-weight:700; box-shadow:inset 0 0 0 2px rgba(255,210,50,.6);
+    }
+    .dp-table td.src-cell {
+      background:rgba(100,140,255,.15); color:#8fb4ff;
+    }
+    .dp-table td.optimal-path {
+      background:rgba(0,229,176,.25); color:var(--teal);
+      font-weight:700; box-shadow:inset 0 0 0 1px var(--teal);
+    }
+
+    /* ── BK-Tree Canvas ── */
+    #bk-canvas {
+      width:100%; display:block;
+      border-radius:8px; background:var(--surface2);
+    }
+    .bk-controls {
+      display:flex; align-items:center; gap:.6rem;
+      margin-bottom:.8rem; flex-wrap:wrap;
+    }
+    .bk-legend-chip {
+      font-size:.65rem; padding:.2rem .55rem;
+      border-radius:4px; border:1px solid;
+    }
+    .bk-legend-chip.match   { border-color:rgba(255,200,50,.4);  color:#ffd60a;      background:rgba(255,200,50,.07); }
+    .bk-legend-chip.checked { border-color:rgba(0,229,176,.35);  color:var(--teal);  background:rgba(0,229,176,.07); }
+    .bk-legend-chip.pruned  { border-color:rgba(255,107,107,.3); color:var(--red);   background:rgba(255,107,107,.06); }
+    .bk-live-stat { font-size:.65rem; color:var(--muted); }
+    .bk-live-stat span { font-weight:600; }
+    .bk-live-stat span.m { color:#ffd60a; }
+    .bk-live-stat span.c { color:var(--teal); }
+    .bk-live-stat span.p { color:var(--red); }
+    .replay-btn {
+      font-family:var(--font-mono); font-size:.65rem;
+      padding:.22rem .65rem; border-radius:4px;
+      border:1px solid rgba(124,107,255,.4);
+      background:transparent; color:var(--purple);
+      cursor:pointer; transition:background .2s; margin-left:auto;
+    }
+    .replay-btn:hover { background:rgba(124,107,255,.1); }
+    /* ── DP Speed Controls ── */
+    .dp-controls {
+      display:flex; align-items:center; gap:.6rem;
+      margin-bottom:.8rem; flex-wrap:wrap;
+    }
+    .dp-speed-label { font-size:.65rem; color:var(--muted); }
+    .speed-btn {
+      font-family:var(--font-mono); font-size:.65rem;
+      padding:.2rem .55rem; border-radius:4px;
+      border:1px solid var(--border2); background:transparent;
+      color:var(--muted); cursor:pointer; transition:all .2s;
+    }
+    .speed-btn.active { background:rgba(0,229,176,.1); border-color:var(--teal); color:var(--teal); }
+
+    /* ── Graph Tab ── */
+    #graph-canvas {
+      width: 100%;
+      height: 500px;
+      display: block;
+      border-radius: 8px;
+      background: var(--surface2);
+    }
+    .graph-legend {
+      display: flex;
+      gap: 1.2rem;
+      margin-top: .75rem;
+      font-size: .7rem;
+      color: var(--muted);
+    }
+    .legend-dot {
+      display: inline-block;
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      margin-right: .3rem;
+    }
+
+    /* ── Stats Bar ── */
+    .stats-bar {
+      display:flex; gap:0;
+      background:var(--surface); border:1px solid var(--border);
+      border-radius:8px; overflow:hidden; font-size:.7rem; flex-wrap:wrap;
+    }
+    .stat-item {
+      padding:.65rem 1.2rem; border-right:1px solid var(--border2);
+      display:flex; flex-direction:column; gap:2px;
+    }
+    .stat-item:last-child { border-right:none; }
+    .stat-item .si-label { font-size:.55rem; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); }
+    .stat-item .si-value { font-weight:600; color:var(--text); }
+    .stat-item.purple .si-value { color:var(--purple); }
+    .stat-item.teal   .si-value { color:var(--teal); }
+    .stat-item.red    .si-value { color:var(--red); }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ────────────────────────────────────────────────────────── -->
+<header>
+  <div class="logo-wrap">
+    <div class="logo">AutoMind<span class="logo-cursor"></span></div>
+    <div class="logo-sub">
+      BUILT WITH: 
+      <span class="alg-badge" data-tip="Prefix Trie: A tree data structure used to store a set of strings. It achieves O(L) time complexity for ultra-fast autocomplete lookups, where L is the prefix length.">PREFIX TRIE</span> &middot;
+      <span class="alg-badge" data-tip="BK-Tree (Burkhard-Keller Tree): A metric tree designed for discrete metric spaces. It enables rapid nearest-neighbor string searches, heavily optimizing autocorrect speed across 10,000 words.">BK-TREE</span> &middot;
+      <span class="alg-badge" data-tip="Levenshtein DP: Dynamic Programming approach to calculate the minimum edit distance (insertions, deletions, substitutions) between two words. Used for autocorrect ranking.">LEVENSHTEIN DP</span>
+    </div>
+  </div>
+  <div class="header-stats" id="header-stats">
+    <div class="header-stat purple"><span class="hs-label">Trie Nodes</span><span class="hs-value" id="h-nodes">—</span></div>
+    <div class="header-stat"><span class="hs-label">Edges</span><span class="hs-value" id="h-edges">—</span></div>
+    <div class="header-stat"><span class="hs-label">Max Depth</span><span class="hs-value" id="h-level">—</span></div>
+    <div class="header-stat"><span class="hs-label">Leaves</span><span class="hs-value" id="h-leaves">—</span></div>
+    <div class="header-stat teal"><span class="hs-label">Words</span><span class="hs-value" id="h-words">—</span></div>
+    <div class="header-stat"><span class="hs-label">BK-Tree</span><span class="hs-value" id="h-bk">—</span></div>
+  </div>
+</header>
+
+<!-- ── Main ──────────────────────────────────────────────────────────── -->
+<main>
+
+  <!-- Input Card -->
+  <div class="input-card">
+    <div class="mode-toggle">
+      <button class="mode-btn active-suggest" id="btn-suggest" onclick="setMode('suggest')">Suggest</button>
+      <button class="mode-btn" id="btn-correct" onclick="setMode('correct')">Correct</button>
+    </div>
+
+    <div class="search-row">
+      <input
+        id="search-input"
+        type="text"
+        placeholder="Start typing…"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <button class="action-btn btn-purple" id="action-btn" onclick="handleAction()">Search</button>
+    </div>
+
+    <!-- Suggestions -->
+    <div id="suggestions-container" style="display:none">
+      <div class="suggestions-label" id="sug-label">Suggestions</div>
+      <ul class="suggestion-list" id="suggestion-list"></ul>
+    </div>
+  </div>
+
+  <!-- Visualisation Panel -->
+  <div class="viz-panel">
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="switchTab('trie')" id="tab-trie"><span class="tab-dot" style="background:var(--purple)"></span>Trie Path</button>
+      <button class="tab-btn"        onclick="switchTab('dp')"   id="tab-dp"><span class="tab-dot" style="background:var(--teal)"></span>DP Table</button>
+      <button class="tab-btn"        onclick="switchTab('bk')"   id="tab-bk"><span class="tab-dot" style="background:var(--red)"></span>BK-Tree</button>
+      <button class="tab-btn"        onclick="switchTab('graph')" id="tab-graph"><span class="tab-dot" style="background:var(--amber)"></span>Letter Graph</button>
+    </div>
+
+    <!-- Trie -->
+    <div class="tab-content active" id="content-trie">
+      <div class="viz-placeholder" id="trie-placeholder">Type something to see the Trie path animate.</div>
+      <div class="trie-path-container" id="trie-viz" style="display:none"></div>
+    </div>
+
+    <!-- DP Table -->
+    <div class="tab-content" id="content-dp">
+      <div class="viz-placeholder" id="dp-placeholder">Click "Correct" to see the edit-distance DP table animate cell by cell.</div>
+      <div id="dp-anim-wrap" style="display:none">
+        <div class="dp-controls">
+          <span class="dp-speed-label">Speed:</span>
+          <button class="speed-btn" id="spd-slow" onclick="setDPSpeed('slow')">Slow</button>
+          <button class="speed-btn active" id="spd-normal" onclick="setDPSpeed('normal')">Normal</button>
+          <button class="speed-btn" id="spd-fast" onclick="setDPSpeed('fast')">Fast</button>
+          <button class="replay-btn" onclick="replayDP()">↺ Replay</button>
+        </div>
+        <div id="dp-expl" style="font-family: var(--font-mono); font-size: 0.85rem; margin-bottom: 1rem; color: var(--text); background: rgba(255,255,255,0.05); padding: 0.75rem; border-radius: 6px; min-height: 2.5rem; display: flex; align-items: center; justify-content: center; text-align: center;">Waiting...</div>
+        <div class="dp-table-wrap" id="dp-viz"></div>
+      </div>
+    </div>
+
+    <!-- BK-Tree -->
+    <div class="tab-content" id="content-bk">
+      <div class="viz-placeholder" id="bk-placeholder">Click "Correct" to see the BK-Tree traversal animated node-by-node.</div>
+      <div id="bk-anim-wrap" style="display:none">
+        <div class="bk-controls">
+          <span class="bk-legend-chip match">★ Match</span>
+          <span class="bk-legend-chip checked">✓ Checked</span>
+          <span class="bk-legend-chip pruned">✗ Pruned</span>
+          <span class="bk-live-stat">Checked: <span class="c" id="bk-c-count">0</span> &nbsp;|&nbsp; Pruned: <span class="p" id="bk-p-count">0</span> &nbsp;|&nbsp; Matches: <span class="m" id="bk-m-count">0</span></span>
+          <button class="replay-btn" onclick="replayBK()">↺ Replay</button>
+        </div>
+        <div id="bk-expl" style="font-family: var(--font-mono); font-size: 0.85rem; margin-bottom: 1rem; color: var(--text); background: rgba(255,255,255,0.05); padding: 0.75rem; border-radius: 6px; min-height: 2.5rem; display: flex; align-items: center; justify-content: center; text-align: center;">Waiting...</div>
+        <canvas id="bk-canvas"></canvas>
+      </div>
+    </div>
+
+    <!-- Graph -->
+    <div class="tab-content" id="content-graph">
+      <!-- Graph stats bar -->
+      <div id="graph-stats-bar" style="
+        display:flex; gap:1.4rem; flex-wrap:wrap;
+        padding:.55rem 1rem;
+        background:rgba(10,10,15,.6);
+        border:1px solid rgba(124,107,255,.15);
+        border-radius:6px;
+        margin-bottom:.6rem;
+        font-size:.7rem;
+        font-family:var(--font-mono);
+        color:var(--muted);
+      ">
+        <span>Nodes: <b id="gs-nodes" style="color:var(--text)">—</b></span>
+        <span>Edges: <b id="gs-edges" style="color:var(--text)">—</b></span>
+        <span>Total words on edges: <b id="gs-words" style="color:var(--purple)">—</b></span>
+        <span>Avg words/edge: <b id="gs-avg" style="color:var(--teal)">—</b></span>
+        <span style="width:100%; height:1px; background:rgba(255,255,255,0.05); margin:2px 0;"></span>
+        <span>Hover Level: <b id="gs-level" style="color:#d0d0ff">—</b></span>
+        <span>Hover Parent: <b id="gs-parent" style="color:#d0d0ff">—</b></span>
+        <span>Hover Children: <b id="gs-children" style="color:#d0d0ff">—</b></span>
+      </div>
+      <canvas id="graph-canvas" style="cursor:grab"></canvas>
+      <div class="graph-legend">
+        <span><span class="legend-dot" style="background:var(--purple)"></span>Path node (typed letters)</span>
+        <span><span class="legend-dot" style="background:var(--teal)"></span>Terminal word</span>
+        <span><span class="legend-dot" style="background:#444"></span>Expandable — click to open</span>
+        <span style="color:var(--muted);margin-left:auto">Click to expand · Drag to move · Hover for costs</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats Bar -->
+  <div class="stats-bar">
+    <div class="stat-item purple"><span class="si-label">Matches</span><span class="si-value" id="s-matches">—</span></div>
+    <div class="stat-item teal"><span class="si-label">Nodes Visited</span><span class="si-value" id="s-visited">—</span></div>
+    <div class="stat-item red"><span class="si-label">Pruned</span><span class="si-value" id="s-pruned">—</span></div>
+    <div class="stat-item"><span class="si-label">Time</span><span class="si-value" id="s-time">—</span></div>
+    <div class="stat-item"><span class="si-label">Mode</span><span class="si-value" id="s-mode">suggest</span></div>
+  </div>
+
+</main>
+
+<!-- ── Script ─────────────────────────────────────────────────────────── -->
+<script>
+/* ── State ── */
+let mode        = 'suggest';   // 'suggest' | 'correct'
+let graphData   = null;
+let graphBuilt  = false;
+let acTimer     = null;        // debounce for autocomplete
+
+const input     = document.getElementById('search-input');
+const actionBtn = document.getElementById('action-btn');
+
+/* ── Init ── */
+window.addEventListener('DOMContentLoaded', () => {
+  loadHeaderStats();
+  initTrieGraph(); // Start building graph in background immediately
+  input.addEventListener('input', onInput);
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') handleAction();
+  });
+});
+
+/* ── Mode Toggle ── */
+function setMode(m) {
+  mode = m;
+  document.getElementById('btn-suggest').className =
+    'mode-btn' + (m === 'suggest' ? ' active-suggest' : '');
+  document.getElementById('btn-correct').className =
+    'mode-btn' + (m === 'correct' ? ' active-correct' : '');
+
+  input.className = m === 'correct' ? 'teal-focus' : '';
+  actionBtn.className = 'action-btn ' + (m === 'correct' ? 'btn-teal' : 'btn-purple');
+  actionBtn.textContent = m === 'correct' ? 'Correct' : 'Search';
+  document.getElementById('s-mode').textContent = m;
+
+  clearSuggestions();
+}
+
+function onInput() {
+  if (mode === 'suggest') {
+    clearTimeout(acTimer);
+    acTimer = setTimeout(doAutocomplete, 120);
+  }
+}
+
+function handleAction() {
+  if (mode === 'suggest') doAutocomplete();
+  else doAutocorrect();
+}
+
+/* ── Autocomplete ── */
+async function doAutocomplete() {
+  const prefix = input.value.trim();
+  if (!prefix) { clearSuggestions(); return; }
+
+  input.classList.add('loading');
+  const res  = await post('/autocomplete', { prefix, k: 10 });
+  input.classList.remove('loading');
+  if (!res)   return;
+
+  renderSuggestions(res.suggestions, 'suggest', prefix);
+  renderTriePath(res.path, prefix);
+  updateStats(res.stats, 'suggest');
+
+  // Sync the interactive Trie graph if it's visible / initialised
+  if (gInit) syncGraphToPath(prefix);
+}
+
+/* ── Autocorrect ── */
+async function doAutocorrect() {
+  const word = input.value.trim();
+  if (!word) { clearSuggestions(); return; }
+
+  input.classList.add('loading');
+  const res = await post('/autocorrect', { word, k: 10, max_dist: 2 });
+  input.classList.remove('loading');
+  if (!res)  return;
+
+  renderSuggestions(res.suggestions, 'correct', word);
+  renderDPTable(res.dp_table, res.dp_rows, res.dp_cols);
+  renderBKTree(res.checked, res.pruned);
+  updateStats(res.stats, 'correct');
+
+  // Switch tabs to show the relevant visualisations
+  switchTab('dp');
+}
+
+/* ── Render: Suggestions ── */
+function renderSuggestions(items, modeType, query) {
+  const cont  = document.getElementById('suggestions-container');
+  const list  = document.getElementById('suggestion-list');
+  const label = document.getElementById('sug-label');
+
+  if (!items || items.length === 0) {
+    cont.style.display = 'block';
+    list.innerHTML = '<li class="no-results">No results found.</li>';
+    label.textContent = 'Suggestions';
+    return;
+  }
+
+  label.textContent = modeType === 'suggest'
+    ? `${items.length} suggestions for "${query}"`
+    : `${items.length} corrections for "${query}"`;
+
+  const maxFreq = items[0].frequency || 1;
+  const bgClass = modeType === 'correct' ? 't' : 'p';
+
+  list.innerHTML = items.map((item, i) => {
+    const pct   = Math.round((item.frequency / maxFreq) * 100);
+    const rank  = `<span class="sug-rank">#${i + 1}</span>`;
+    const topCls = i === 0 ? ' top-pick' : '';
+    const word  = modeType === 'suggest'
+      ? `<span class="match-prefix">${item.word.slice(0, query.length)}</span>${item.word.slice(query.length)}`
+      : item.word;
+    const dist  = modeType === 'correct'
+      ? `<span class="sug-dist">d=${item.distance}</span>` : '';
+    return `
+      <li class="suggestion-item${topCls}" style="animation-delay:${i * 25}ms"
+          onclick="selectWord('${item.word}')">
+        <div class="sug-freq-bg ${bgClass}" style="width:${pct}%"></div>
+        <span class="sug-left">${rank}<span class="sug-word">${word}</span></span>
+        <span class="sug-right">${dist}<span class="sug-freq-val">${item.frequency.toLocaleString()}</span></span>
+      </li>`;
+  }).join('');
+
+  cont.style.display = 'block';
+}
+
+function selectWord(word) {
+  input.value = word;
+  clearSuggestions();
+}
+
+function clearSuggestions() {
+  document.getElementById('suggestions-container').style.display = 'none';
+  document.getElementById('suggestion-list').innerHTML = '';
+}
+
+/* ── Render: Trie Path ── */
+function renderTriePath(path, prefix) {
+  const placeholder = document.getElementById('trie-placeholder');
+  const viz         = document.getElementById('trie-viz');
+
+  if (!path || path.length === 0) {
+    placeholder.style.display = 'block';
+    viz.style.display = 'none';
+    placeholder.textContent = `"${prefix}" — prefix not found in Trie.`;
+    return;
+  }
+
+  placeholder.style.display = 'none';
+  viz.style.display = 'block';
+
+  // Build horizontal chain: root → char1 → char2 → …
+  let html = '<div class="trie-row">';
+
+  // Root node
+  html += `
+    <div class="trie-level">
+      <div class="trie-node-chosen">
+        <div class="trie-char root">root</div>
+      </div>
+    </div>
+    <div class="trie-connector">→</div>`;
+
+  path.forEach((level, idx) => {
+    const siblings = level.siblings.filter(s => s !== level.chosen);
+    const showSibs = siblings.slice(0, 5);
+    const extraSibs= siblings.length - showSibs.length;
+
+    html += `
+      <div class="trie-level">
+        <div class="trie-node-chosen">
+          <div class="trie-char">${level.char.toUpperCase()}</div>
+          <div class="trie-siblings">
+            ${showSibs.map(s => `<span class="trie-sibling-chip">${s}</span>`).join('')}
+            ${extraSibs > 0 ? `<span class="trie-more">+${extraSibs}</span>` : ''}
+          </div>
+        </div>
+      </div>`;
+
+    if (idx < path.length - 1) {
+      html += `<div class="trie-connector">→</div>`;
+    }
+  });
+
+  html += '</div>';
+  viz.innerHTML = html;
+
+  // Do NOT auto-switch tabs — stay on whatever tab the user is currently viewing
+}
+
+/* ── Render: DP Table (animated) ── */
+let _dpData = null;  // { table, rows, cols }
+let _dpTimer = null;
+let _dpSpeed = 'normal';
+const _dpMs  = { slow: 160, normal: 60, fast: 12 };
+
+function setDPSpeed(s) {
+  _dpSpeed = s;
+  ['slow','normal','fast'].forEach(k => {
+    document.getElementById('spd-' + k).classList.toggle('active', k === s);
+  });
+}
+
+function replayDP() {
+  if (!_dpData) return;
+  _startDPAnim();
+}
+
+function renderDPTable(table, rows, cols) {
+  if (!table || table.length === 0) return;
+  _dpData = { table, rows, cols };
+  document.getElementById('dp-placeholder').style.display = 'none';
+  document.getElementById('dp-anim-wrap').style.display   = 'block';
+  _startDPAnim();
+}
+
+function _startDPAnim() {
+  if (_dpTimer) clearTimeout(_dpTimer);
+  const { table, rows, cols } = _dpData;
+
+  /* build shell table — all cells invisible */
+  let h = '<table class="dp-table"><thead><tr><th></th>';
+  cols.forEach(c => { h += `<th>${c || '#'}</th>`; });
+  h += '</tr></thead><tbody>';
+  table.forEach((rowArr, ri) => {
+    h += `<tr><th class="row-header">${rows[ri] || '#'}</th>`;
+    rowArr.forEach((val, ci) => {
+      h += `<td id="dpc-${ri}-${ci}">${val}</td>`;
+    });
+    h += '</tr>';
+  });
+  h += '</tbody></table>';
+  document.getElementById('dp-viz').innerHTML = h;
+
+  /* compute optimal path */
+  const optPath = new Set();
+  let r = rows.length - 1, c = cols.length - 1;
+  while (r > 0 || c > 0) {
+    optPath.add(`${r},${c}`);
+    const diag = (r > 0 && c > 0) ? table[r-1][c-1] : Infinity;
+    const up   = r > 0 ? table[r-1][c] : Infinity;
+    const left = c > 0 ? table[r][c-1]  : Infinity;
+    const mn   = Math.min(diag, up, left);
+    if (mn === diag) { r--; c--; } else if (mn === up) r--; else c--;
+  }
+  optPath.add('0,0');
+
+  /* animate cell-by-cell */
+  const cells = [];
+  table.forEach((row, ri) => row.forEach((_, ci) => cells.push([ri, ci])));
+  let idx = 0;
+
+  function step() {
+    if (idx >= cells.length) {
+      /* overlay optimal path */
+      optPath.forEach(key => {
+        const el = document.getElementById('dpc-' + key.replace(',', '-'));
+        if (el) { el.className = 'optimal-path filled'; }
+      });
+      return;
+    }
+    const [ri, ci] = cells[idx];
+    const el = document.getElementById(`dpc-${ri}-${ci}`);
+    const expl = document.getElementById('dp-expl');
+    
+    if (el) {
+      const charR = rows[ri] || '#';
+      const charC = cols[ci] || '#';
+      if (expl) {
+        if (ri === 0 && ci === 0) expl.innerHTML = `Start cell. Initial cost: <b style="color:var(--text)">0</b>`;
+        else if (ri === 0) expl.innerHTML = `Init target string (col ${ci}). Cost: <b style="color:var(--text)">${table[ri][ci]}</b>`;
+        else if (ci === 0) expl.innerHTML = `Init query string (row ${ri}). Cost: <b style="color:var(--text)">${table[ri][ci]}</b>`;
+        else if (charR === charC) expl.innerHTML = `Comparing <b style="color:var(--teal)">'${charR}'</b> and <b style="color:var(--teal)">'${charC}'</b> (Match). Inherits cost <b style="color:var(--text)">${table[ri][ci]}</b> from diagonal without penalty.`;
+        else expl.innerHTML = `Comparing <b style="color:var(--text)">'${charR}'</b> and <b style="color:var(--text)">'${charC}'</b> (Mismatch). Cost: min(delete↑, insert←, substitute↖) + 1 = <b style="color:var(--purple)">${table[ri][ci]}</b>.`;
+      }
+
+      /* highlight sources */
+      [[ri-1,ci],[ri,ci-1],[ri-1,ci-1]].forEach(([sr,sc]) => {
+        if (sr >= 0 && sc >= 0) {
+          const s = document.getElementById(`dpc-${sr}-${sc}`);
+          if (s) s.classList.add('src-cell');
+        }
+      });
+      el.classList.add('cur-cell');
+      setTimeout(() => {
+        el.classList.remove('cur-cell');
+        el.classList.add('filled');
+        [[ri-1,ci],[ri,ci-1],[ri-1,ci-1]].forEach(([sr,sc]) => {
+          if (sr >= 0 && sc >= 0) {
+            const s = document.getElementById(`dpc-${sr}-${sc}`);
+            if (s) s.classList.remove('src-cell');
+          }
+        });
+        idx++;
+        _dpTimer = setTimeout(step, _dpMs[_dpSpeed] * 0.4);
+      }, _dpMs[_dpSpeed] * 0.6);
+    } else {
+      idx++;
+      _dpTimer = setTimeout(step, 1);
+    }
+  }
+  _dpTimer = setTimeout(step, _dpMs[_dpSpeed]);
+}
+
+/* ── Render: BK-Tree (canvas animation) ── */
+let _bkData = null;
+let _bkTimer = null;
+let _bkIdx   = 0;
+let _bkCtx   = null;
+let _bkNodes = [];
+const _BK_W = 90, _BK_H = 22, _BK_GX = 5, _BK_GY = 6;
+
+function replayBK() {
+  if (!_bkData) return;
+  _bkIdx = 0;
+  _bkNodes.forEach(n => n.vis = false);
+  document.getElementById('bk-c-count').textContent = '0';
+  document.getElementById('bk-p-count').textContent = '0';
+  document.getElementById('bk-m-count').textContent = '0';
+  _runBKAnim();
+}
+
+function renderBKTree(checked, pruned) {
+  _bkData = { checked, pruned };
+  document.getElementById('bk-placeholder').style.display   = 'none';
+  document.getElementById('bk-anim-wrap').style.display     = 'block';
+
+  const canvas = document.getElementById('bk-canvas');
+  // Always recalculate from current CSS width
+  const cssW = canvas.getBoundingClientRect().width || 1060;
+  const PAD = 16;
+  const perRow = Math.max(1, Math.floor((cssW - PAD * 2) / (_BK_W + _BK_GX)));
+
+  // Calculate exact height needed
+  const checkedRows = Math.ceil(Math.max(checked.length, 1) / perRow);
+  const prunedRows  = Math.ceil(Math.max(pruned.length,  1) / perRow);
+  const sepY        = PAD + checkedRows * (_BK_H + _BK_GY) + 18;
+  const neededH     = sepY + prunedRows * (_BK_H + _BK_GY) + PAD;
+
+  canvas.style.height = neededH + 'px';
+  canvas.width  = cssW * devicePixelRatio;
+  canvas.height = neededH * devicePixelRatio;
+  _bkCtx = canvas.getContext('2d');
+  _bkCtx.scale(devicePixelRatio, devicePixelRatio);
+
+  _bkNodes = [];
+  checked.forEach((c, i) => {
+    _bkNodes.push({
+      word: c.word, dist: c.distance,
+      type: c.distance <= 2 ? 'match' : 'checked',
+      x: PAD + (i % perRow) * (_BK_W + _BK_GX),
+      y: PAD + Math.floor(i / perRow) * (_BK_H + _BK_GY),
+      vis: false
+    });
+  });
+  pruned.forEach((p, i) => {
+    _bkNodes.push({
+      word: p.word, dist: null, type: 'pruned',
+      x: PAD + (i % perRow) * (_BK_W + _BK_GX),
+      y: sepY + Math.floor(i / perRow) * (_BK_H + _BK_GY),
+      vis: false
+    });
+  });
+  _bkNodes._sepY = sepY;
+
+  _bkIdx = 0;
+  document.getElementById('bk-c-count').textContent = '0';
+  document.getElementById('bk-p-count').textContent = '0';
+  document.getElementById('bk-m-count').textContent = '0';
+  _runBKAnim();
+}
+
+function _runBKAnim() {
+  if (_bkTimer) clearInterval(_bkTimer);
+  _bkTimer = setInterval(() => {
+    if (_bkIdx >= _bkNodes.length) { clearInterval(_bkTimer); _drawBK(-1); return; }
+    _bkNodes[_bkIdx].vis = true;
+    _drawBK(_bkIdx);
+    _updateBKCounts(_bkIdx);
+    _bkIdx++;
+  }, 55);
+}
+
+function _updateBKCounts(idx) {
+  let c = 0, p = 0, m = 0;
+  for (let i = 0; i <= idx; i++) {
+    const t = _bkNodes[i].type;
+    if (t === 'match') m++;
+    else if (t === 'checked') c++;
+    else p++;
+  }
+  document.getElementById('bk-c-count').textContent = c;
+  document.getElementById('bk-p-count').textContent = p;
+  document.getElementById('bk-m-count').textContent = m;
+}
+
+function _drawBK(latestIdx) {
+  const ctx = _bkCtx;
+  const canvas = document.getElementById('bk-canvas');
+  const W = canvas.width / devicePixelRatio;
+  const H = canvas.height / devicePixelRatio;
+  ctx.clearRect(0, 0, W, H);
+
+  /* separator line + label */
+  const sepY = _bkNodes._sepY;
+  if (sepY) {
+    ctx.beginPath(); ctx.moveTo(16, sepY - 8); ctx.lineTo(W - 16, sepY - 8);
+    ctx.strokeStyle = 'rgba(255,255,255,.07)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.font = '9px JetBrains Mono,monospace'; ctx.fillStyle = 'rgba(90,90,120,.9)';
+    ctx.textAlign = 'left'; ctx.fillText('PRUNED — skipped by BK-tree invariant', 16, sepY - 11);
+  }
+
+  const expl = document.getElementById('bk-expl');
+  _bkNodes.forEach((n, i) => {
+    if (!n.vis) return;
+    const hot = i === latestIdx;
+    
+    if (hot && expl) {
+      if (n.type === 'pruned') {
+        expl.innerHTML = `Skipping <b style="color:var(--text)">'${n.word}'</b> because the allowed distance bounds are exceeded.`;
+      } else {
+        expl.innerHTML = `Checking <b style="color:var(--text)">'${n.word}'</b>… Edit distance is <b style="color:var(--teal)">${n.dist}</b>${n.type==='match' ? ' (Added to results)' : ' (Following edges)'}.`;
+      }
+    }
+
+    let fill, stroke, textC;
+    if (n.type === 'match')    { fill='rgba(255,255,255,.14)'; stroke=hot?'rgba(255,255,255,1)':'rgba(255,255,255,.55)'; textC='#ffffff'; }
+    else if (n.type==='checked'){ fill='rgba(170,170,170,.1)';  stroke=hot?'rgba(170,170,170,.9)':'rgba(170,170,170,.4)';  textC='#aaaaaa'; }
+    else                        { fill='rgba(85,85,85,.07)';stroke=hot?'rgba(85,85,85,.8)':'rgba(85,85,85,.3)';textC='rgba(85,85,85,.7)'; }
+
+    /* pill */
+    _roundRect(ctx, n.x, n.y, _BK_W, _BK_H, 4);
+    ctx.fillStyle = fill; ctx.fill();
+    ctx.strokeStyle = stroke; ctx.lineWidth = hot ? 1.5 : 1; ctx.stroke();
+
+    /* word */
+    const display = n.word.length > 9 ? n.word.slice(0, 8) + '…' : n.word;
+    ctx.font = `${n.type==='pruned'?500:600} 10px JetBrains Mono,monospace`;
+    ctx.fillStyle = textC; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText(display, n.x + 5, n.y + _BK_H / 2);
+    if (n.type === 'pruned') {
+      const tw = ctx.measureText(display).width;
+      ctx.beginPath(); ctx.moveTo(n.x + 5, n.y + _BK_H / 2); ctx.lineTo(n.x + 5 + tw, n.y + _BK_H / 2);
+      ctx.strokeStyle = 'rgba(255,107,107,.4)'; ctx.lineWidth = 1; ctx.stroke();
+    }
+    /* distance badge */
+    if (n.dist !== null) {
+      ctx.font = '8px JetBrains Mono,monospace'; ctx.fillStyle = textC;
+      ctx.textAlign = 'right'; ctx.fillText(`d:${n.dist}`, n.x + _BK_W - 4, n.y + _BK_H / 2);
+    }
+  });
+}
+
+function _roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y);
+  ctx.arcTo(x+w,y, x+w,y+r, r); ctx.lineTo(x+w, y+h-r);
+  ctx.arcTo(x+w,y+h, x+w-r,y+h, r); ctx.lineTo(x+r, y+h);
+  ctx.arcTo(x,y+h, x,y+h-r, r); ctx.lineTo(x, y+r);
+  ctx.arcTo(x,y, x+r,y, r); ctx.closePath();
+}
+
+/* ── Tab Switcher ── */
+function switchTab(name) {
+  ['trie','dp','bk','graph'].forEach(t => {
+    document.getElementById('tab-' + t).classList.remove('active', 'teal-tab');
+    document.getElementById('content-' + t).classList.remove('active');
+  });
+  const btn = document.getElementById('tab-' + name);
+  btn.classList.add('active');
+  if (['dp','bk'].includes(name)) btn.classList.add('teal-tab');
+  document.getElementById('content-' + name).classList.add('active');
+  if (name === 'graph') {
+    if (!gInit) initTrieGraph();
+    else {
+      const r2 = gCanvas.getBoundingClientRect();
+      const cw2 = r2.width || 1020, ch2 = r2.height || 500;
+      if (Math.abs(cw2 - gW) > 4 || Math.abs(ch2 - gH) > 4) {
+        gCanvas.width = cw2 * devicePixelRatio;
+        gCanvas.height = ch2 * devicePixelRatio;
+        gCtx.scale(devicePixelRatio, devicePixelRatio);
+        gW = cw2; gH = ch2;
+      }
+    }
+  }
+}
+
+/* ── Stats Bar ── */
+function updateStats(stats, modeType) {
+  if (!stats) return;
+  document.getElementById('s-matches').textContent  = stats.matches ?? '—';
+  document.getElementById('s-visited').textContent  = stats.nodes_visited ?? (modeType === 'suggest' ? (stats.prefix_length + ' lvls') : '—');
+  document.getElementById('s-pruned').textContent   = stats.nodes_pruned ?? '—';
+  document.getElementById('s-time').textContent     = stats.time_ms != null ? stats.time_ms + ' ms' : '—';
+}
+
+/* ── Header Stats ── */
+async function loadHeaderStats() {
+  const res = await fetch('/stats').then(r => r.json()).catch(() => null);
+  if (!res) return;
+
+  function animateVal(id, endVal) {
+    if (endVal == null) return;
+    const el = document.getElementById(id);
+    let start = 0;
+    const duration = 1200;
+    const startTime = performance.now();
+    const step = (curTime) => {
+      let progress = (curTime - startTime) / duration;
+      if (progress > 1) progress = 1;
+      const ease = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress);
+      const cur = Math.floor(start + (endVal - start) * ease);
+      el.textContent = cur.toLocaleString();
+      if (progress < 1) requestAnimationFrame(step);
+      else el.textContent = endVal.toLocaleString();
+    };
+    requestAnimationFrame(step);
+  }
+
+  animateVal('h-nodes', res.trie_nodes);
+  animateVal('h-edges', res.trie_edges);
+  animateVal('h-level', res.max_level);
+  animateVal('h-leaves', res.leaf_nodes);
+  animateVal('h-words', res.trie_words);
+  animateVal('h-bk', res.bktree_size);
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   INTERACTIVE TRIE GRAPH
+   - Nodes = Trie letter nodes. Root loads first level on init.
+   - Click node  → expand (load children) or collapse
+   - Drag node   → pick up with momentum, throw it
+   - Hover node  → tooltip: full word (if terminal) or word count
+   - Hover edge  → tooltip: edge word-count + bigram frequency
+   - syncGraphToPath(prefix) → auto-expands and highlights searched path
+   ════════════════════════════════════════════════════════════════════════════ */
+
+// ── Constants ──────────────────────────────────────────────────────────────
+const G = {
+  REP:      7000,   // strong node-node repulsion
+  SPRING:   0.05,   // softer spring = more spread
+  IDEAL:    150,    // longer ideal edge = more space
+  DAMP:     0.80,   // slightly faster damping
+  CENTER_K: 0.0003, // weaker center pull = less crowding
+  JITTER:   0.15,   // less noise
+  EDGE_HIT: 18,
+};
+
+// ── State ──────────────────────────────────────────────────────────────────
+let gCanvas, gCtx, gW, gH;
+let gNodes   = new Map();
+let gEdges   = [];
+let gAnimId  = null;
+let gInit    = false;
+let gDrag    = null;
+let gHoverN  = null;
+let gHoverE  = null;
+let gMx = 0, gMy = 0;
+let gDragHist = [];
+let gClickDown = null;
+let gTime = 0;  // global animation clock
+
+// Branch color palette — distinct vivid colors per root letter (independent of theme)
+const BRANCH_COLORS = {
+  a:'#f87171', b:'#fb923c', c:'#fbbf24', d:'#a3e635', e:'#34d399',
+  f:'#22d3ee', g:'#60a5fa', h:'#818cf8', i:'#c084fc', j:'#f472b6',
+  k:'#fb7185', l:'#fdba74', m:'#fde68a', n:'#86efac', o:'#67e8f9',
+  p:'#93c5fd', q:'#a5b4fc', r:'#d8b4fe', s:'#f0abfc', t:'#fca5c8',
+  u:'#fcd34d', v:'#6ee7b7', w:'#7dd3fc', x:'#c4b5fd', y:'#f9a8d4', z:'#e5e7eb',
+};
+function getBranchColor(node) {
+  if (!node || node.id === 'root') return '#e5e7eb';  // near-white for root
+  return BRANCH_COLORS[node.id[0]] || '#94a3b8';
+}
+
+// ── GNode class ────────────────────────────────────────────────────────────
+class GNode {
+  constructor(id, char, parentId, subtreeCount, isEnd, word, hasChildren) {
+    this.id           = id;
+    this.char         = char;
+    this.parentId     = parentId;
+    this.subtreeCount = subtreeCount;
+    this.isEnd        = isEnd;
+    this.word         = word;
+    this.hasChildren  = hasChildren;
+    this.expanded     = false;
+    this.highlighted  = false;
+    this.hidden       = false;
+    this.scale        = id === 'root' ? 1 : 0;  // spawn animation
+    // physics
+    this.x  = gW / 2 + (Math.random() - 0.5) * 20;
+    this.y  = gH / 2 + (Math.random() - 0.5) * 20;
+    this.vx = 0; this.vy = 0;
+    // visual: root big, level-1 medium, deeper smaller
+    const depth = id === 'root' ? 0 : id.length;
+    this.r  = id === 'root' ? 28 : Math.max(14, Math.min(26, 26 - depth * 3 + subtreeCount * 0.02));
+  }
+}
+
+// ── Physics tick ───────────────────────────────────────────────────────────
+function gTick() {
+  const all = Array.from(gNodes.values()).filter(n => !n.hidden);
+
+  // Reset accelerations
+  all.forEach(n => { n.ax = 0; n.ay = 0; });
+
+  // Repulsion (all pairs)
+  for (let i = 0; i < all.length; i++) {
+    for (let j = i + 1; j < all.length; j++) {
+      const a = all[i], b = all[j];
+      let dx = b.x - a.x, dy = b.y - a.y;
+      const d = Math.sqrt(dx * dx + dy * dy) || 0.01;
+      if (d > 500) continue;
+      const f = G.REP / (d * d);
+      a.ax -= dx / d * f;  a.ay -= dy / d * f;
+      b.ax += dx / d * f;  b.ay += dy / d * f;
+    }
+  }
+
+  // Spring attraction along edges
+  gEdges.forEach(e => {
+    if (e.src.hidden || e.tgt.hidden) return;
+    const dx = e.tgt.x - e.src.x, dy = e.tgt.y - e.src.y;
+    const d  = Math.sqrt(dx * dx + dy * dy) || 0.01;
+    const f  = G.SPRING * (d - G.IDEAL);
+    e.src.ax += dx / d * f;  e.src.ay += dy / d * f;
+    e.tgt.ax -= dx / d * f;  e.tgt.ay -= dy / d * f;
+  });
+
+  // Integrate + scale-in animation
+  all.forEach(n => {
+    if (n.scale < 1) n.scale = Math.min(1, n.scale + 0.07);
+    if (n.fixed || n.dragging) return;
+    n.ax += (gW / 2 - n.x) * G.CENTER_K;
+    n.ay += (gH / 2 - n.y) * G.CENTER_K;
+    n.ax += (Math.random() - 0.5) * G.JITTER;
+    n.ay += (Math.random() - 0.5) * G.JITTER;
+    n.vx  = (n.vx + n.ax) * G.DAMP;
+    n.vy  = (n.vy + n.ay) * G.DAMP;
+    n.x  += n.vx;
+    n.y  += n.vy;
+    n.x   = Math.max(n.r + 4, Math.min(gW - n.r - 4, n.x));
+    n.y   = Math.max(n.r + 4, Math.min(gH - n.r - 4, n.y));
+  });
+
+  // Hard collision resolution — nodes can NEVER overlap
+  for (let i = 0; i < all.length; i++) {
+    for (let j = i + 1; j < all.length; j++) {
+      const a = all[i], b = all[j];
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const d  = Math.sqrt(dx * dx + dy * dy) || 0.01;
+      const minD = a.r + b.r + 10;  // 10px gap between node borders
+      if (d < minD) {
+        const push = (minD - d) / d * 0.55;
+        const fx = dx * push, fy = dy * push;
+        if (!a.fixed && !a.dragging) { a.x -= fx; a.y -= fy; }
+        if (!b.fixed && !b.dragging) { b.x += fx; b.y += fy; }
+      }
+    }
+  }
+}
+
+// ── Draw ───────────────────────────────────────────────────────────────────
+function gDraw() {
+  const ctx = gCtx;
+  ctx.clearRect(0, 0, gW, gH);
+
+  // ── Edges ──
+  gEdges.forEach(e => {
+    if (e.src.hidden || e.tgt.hidden) return;
+    const isHot  = e === gHoverE;
+    const isPath = e.src.highlighted && e.tgt.highlighted;
+    const branchCol = getBranchColor(e.tgt);
+
+    // Parse branch color to rgb
+    const hex = branchCol.replace('#','');
+    const br = parseInt(hex.slice(0,2),16), bg = parseInt(hex.slice(2,4),16), bb = parseInt(hex.slice(4,6),16);
+
+    let color, lw;
+    if (isPath) {
+      color = `rgba(${br},${bg},${bb},0.95)`;
+      lw = 3.2;
+      // Glow for path edges
+      ctx.shadowColor = branchCol;
+      ctx.shadowBlur  = 14;
+    } else if (isHot) {
+      color = `rgba(${br},${bg},${bb},0.85)`;
+      lw = 2.5;
+      ctx.shadowColor = branchCol;
+      ctx.shadowBlur  = 8;
+    } else {
+      const w = e.bigramW || 0;
+      const a = 0.12 + w * 0.35;
+      color = `rgba(${br},${bg},${bb},${a})`;
+      lw = 0.8 + w * 2.2;
+      ctx.shadowBlur  = w > 0.5 ? 6 : 0;
+      ctx.shadowColor = branchCol;
+    }
+
+    ctx.beginPath();
+    ctx.moveTo(e.src.x, e.src.y);
+    ctx.lineTo(e.tgt.x, e.tgt.y);
+    ctx.strokeStyle = color;
+    ctx.lineWidth   = lw;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Tooltip
+    if (isHot || isPath) {
+      const mx  = (e.src.x + e.tgt.x) / 2;
+      const my  = (e.src.y + e.tgt.y) / 2;
+      const lbl = `${e.wordCount.toLocaleString()} words` +
+                  (e.bigramW > 0 ? `  ·  bigram ${(e.bigramW * 100).toFixed(1)}%` : '');
+      ctx.font      = '10px JetBrains Mono, monospace';
+      const tw = ctx.measureText(lbl).width;
+      ctx.fillStyle = 'rgba(10,10,20,0.88)';
+      ctx.fillRect(mx - tw/2 - 5, my - 18, tw + 10, 18);
+      ctx.fillStyle = branchCol;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(lbl, mx, my - 9);
+    }
+  });
+
+  // ── Nodes ──
+  const all = Array.from(gNodes.values()).filter(n => !n.hidden);
+  all.forEach(n => {
+    const isRoot = n.id === 'root';
+    const isHot  = n === gHoverN;
+    const sc     = n.scale ?? 1;
+    const branchCol = getBranchColor(n);
+
+    // Apply scale transform for spawn animation
+    ctx.save();
+    ctx.translate(n.x, n.y);
+    ctx.scale(sc, sc);
+    ctx.translate(-n.x, -n.y);
+
+    if (n.isEnd && !n.highlighted) {
+      const pulse = Math.abs(Math.sin(gTime + n.x * 0.01)) * 0.15 + 0.04; // softer pulse
+      const pr = n.r * 1.5;
+      const grd = ctx.createRadialGradient(n.x, n.y, n.r * 0.5, n.x, n.y, pr);
+      grd.addColorStop(0, `rgba(100,220,160,${pulse})`);
+      grd.addColorStop(1, 'rgba(100,220,160,0)');
+      ctx.beginPath(); ctx.arc(n.x, n.y, pr, 0, Math.PI*2);
+      ctx.fillStyle = grd; ctx.fill();
+    }
+
+    // Highlighted glow — subtle, doesn't obscure the label
+    if (n.highlighted) {
+      ctx.shadowColor = branchCol; ctx.shadowBlur = 8;  // was 20
+      const glowR = n.r * 1.6;                          // was 2.6
+      const grd   = ctx.createRadialGradient(n.x, n.y, n.r * 0.5, n.x, n.y, glowR);
+      const hex   = branchCol.replace('#','');
+      const rr=parseInt(hex.slice(0,2),16), rg=parseInt(hex.slice(2,4),16), rb=parseInt(hex.slice(4,6),16);
+      grd.addColorStop(0, `rgba(${rr},${rg},${rb},0.18)`);
+      grd.addColorStop(1, `rgba(${rr},${rg},${rb},0)`);
+      ctx.beginPath(); ctx.arc(n.x, n.y, glowR, 0, Math.PI*2);
+      ctx.fillStyle = grd; ctx.fill();
+      ctx.shadowBlur = 0;
+    } else if (isHot) {
+      ctx.shadowColor = '#ffffff'; ctx.shadowBlur = 6;
+    }
+
+    // Node fill + stroke
+    ctx.beginPath();
+    ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+    if (n.highlighted) {
+      const hex = branchCol.replace('#','');
+      const rr=parseInt(hex.slice(0,2),16), rg=parseInt(hex.slice(2,4),16), rb=parseInt(hex.slice(4,6),16);
+      ctx.fillStyle   = `rgba(${rr},${rg},${rb},0.28)`;
+      ctx.strokeStyle = branchCol;
+      ctx.lineWidth   = 2.8;
+    } else if (n.isEnd) {
+      ctx.fillStyle   = 'rgba(170,170,170,0.13)';
+      ctx.strokeStyle = '#aaaaaa';
+      ctx.lineWidth   = 1.8;
+    } else if (isRoot) {
+      ctx.fillStyle   = 'rgba(255,255,255,0.12)';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth   = 2.2;
+    } else {
+      // Branch-colored node for non-root
+      const hex = branchCol.replace('#','');
+      const rr=parseInt(hex.slice(0,2),16), rg=parseInt(hex.slice(2,4),16), rb=parseInt(hex.slice(4,6),16);
+      ctx.fillStyle   = `rgba(${rr},${rg},${rb},0.08)`;
+      ctx.strokeStyle = isHot ? branchCol : `rgba(${rr},${rg},${rb},0.45)`;
+      ctx.lineWidth   = 1.3;
+    }
+    ctx.fill(); ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Letter label — always bright white so it's readable on any background
+    const labelSize = Math.min(n.r * 0.82, 15);
+    ctx.font         = `bold ${labelSize}px JetBrains Mono, monospace`;
+    ctx.textAlign    = 'center'; ctx.textBaseline = 'middle';
+    ctx.shadowBlur   = 0;  // never blur the text
+    ctx.fillStyle    = '#ffffff';
+    ctx.fillText(n.char.toUpperCase(), n.x, n.y);
+
+    // '+' expand badge
+    if (n.hasChildren && !n.expanded) {
+      const bx = n.x + n.r * 0.72, by = n.y - n.r * 0.72;
+      ctx.beginPath(); ctx.arc(bx, by, 7, 0, Math.PI*2);
+      ctx.fillStyle = n.highlighted ? branchCol : '#333355'; ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 10px monospace';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('+', bx, by);
+    }
+
+    // Hover tooltip
+    if (isHot) {
+      const lbl = n.isEnd ? n.word : (isRoot ? '10,000 words' : `${n.subtreeCount.toLocaleString()} words`);
+      ctx.font = '11px JetBrains Mono, monospace';
+      const tw = ctx.measureText(lbl).width;
+      const tx = n.x, ty = n.y - n.r - 30;
+      ctx.fillStyle = 'rgba(10,10,20,0.92)';
+      ctx.fillRect(tx - tw/2 - 6, ty, tw + 12, 20);
+      ctx.strokeStyle = branchCol; ctx.lineWidth = 1;
+      ctx.strokeRect(tx - tw/2 - 6, ty, tw + 12, 20);
+      ctx.fillStyle = n.isEnd ? '#aaaaaa' : branchCol;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(lbl, tx, ty + 10);
+    }
+
+    ctx.restore();
+  });
+}
+
+// ── Main loop ──────────────────────────────────────────────────────────────
+function syncGraphStats() {
+  const nCount = gNodes.size;
+  const eCount = gEdges.length;
+  let totalW = 0;
+  gEdges.forEach(e => totalW += e.wordCount);
+  const avg = eCount ? Math.round(totalW / eCount) : 0;
+
+  // Find longest highlighted path
+  let pathStr = "ROOT";
+  const hl = Array.from(gNodes.values()).filter(n => n.highlighted && n.id !== 'root');
+  if (hl.length > 0) {
+    // sort by length of id to get the deepest node
+    hl.sort((a,b) => b.id.length - a.id.length);
+    pathStr = "ROOT → " + hl[0].id.toUpperCase().split('').join(' → ');
+  }
+
+  document.getElementById('gs-nodes').textContent = nCount;
+  document.getElementById('gs-edges').textContent = eCount;
+  document.getElementById('gs-words').textContent = totalW.toLocaleString();
+  document.getElementById('gs-avg').textContent   = avg.toLocaleString();
+
+  // Handle hover/focus stats
+  let focusNode = gHoverN;
+  if (!focusNode && hl.length > 0) focusNode = hl[0];
+
+  let lvl = "—", par = "—", chil = "—";
+  if (focusNode) {
+    lvl = focusNode.id === 'root' ? 0 : focusNode.id.length;
+    par = focusNode.parentId ? focusNode.parentId.toUpperCase() : "None";
+    
+    // Count connected children in current GNodes map
+    let loadedChildren = 0;
+    gNodes.forEach(n => { if (n.parentId === focusNode.id) loadedChildren++; });
+    chil = focusNode.hasChildren ? `${loadedChildren} loaded` : "0";
+  }
+
+  document.getElementById('gs-level').textContent    = lvl;
+  document.getElementById('gs-parent').textContent   = par;
+  document.getElementById('gs-children').textContent = chil;
+}
+
+function gLoop() {
+  gTime += 0.04;  // advance animation clock
+  gTick();
+  gDraw();
+  if (gInit) syncGraphStats();
+  gAnimId = requestAnimationFrame(gLoop);
+}
+
+// ── Node helpers ───────────────────────────────────────────────────────────
+function updateNodeVisibility() {
+  const hasExp = new Set();
+  gNodes.forEach(n => { if (n.expanded && n.parentId) hasExp.add(n.parentId); });
+  gNodes.forEach(n => {
+    if (n.id === 'root') { n.hidden = false; return; }
+    n.hidden = hasExp.has(n.parentId) ? !n.expanded : false;
+  });
+}
+
+function gNodeAt(x, y) {
+  let result = null;
+  gNodes.forEach(n => {
+    if (n.hidden) return;
+    const dx = n.x - x, dy = n.y - y;
+    if (Math.sqrt(dx * dx + dy * dy) < n.r + 4) result = n;
+  });
+  return result;
+}
+
+function gEdgeAt(x, y) {
+  let best = null, bestD = G.EDGE_HIT;
+  gEdges.forEach(e => {
+    if (e.src.hidden || e.tgt.hidden) return;
+    const dx = e.tgt.x - e.src.x, dy = e.tgt.y - e.src.y;
+    const len = Math.sqrt(dx * dx + dy * dy) || 0.01;
+    const t   = Math.max(0, Math.min(1, ((x - e.src.x) * dx + (y - e.src.y) * dy) / (len * len)));
+    const px  = e.src.x + t * dx - x, py = e.src.y + t * dy - y;
+    const d   = Math.sqrt(px * px + py * py);
+    if (d < bestD) { bestD = d; best = e; }
+  });
+  return best;
+}
+
+function gDescendants(node) {
+  const ids = new Set();
+  const queue = [node.id];
+  while (queue.length) {
+    const pid = queue.shift();
+    gNodes.forEach(n => {
+      if (n.parentId === pid) { ids.add(n.id); queue.push(n.id); }
+    });
+  }
+  return ids;
+}
+
+// ── Expand / Collapse ──────────────────────────────────────────────────────
+async function gExpand(node) {
+  if (node.expanded) { gCollapse(node); return; }
+
+  const path = node.id === 'root' ? '' : node.id;
+  const data = await fetch(`/trie-node?path=${encodeURIComponent(path)}`)
+                      .then(r => r.json()).catch(() => null);
+  if (!data || !data.children) return;
+
+  // Spawn children evenly around parent in a circle at ideal distance
+  const newChildren = data.children.filter(c => !gNodes.has(path + c.char));
+  const total = newChildren.length;
+  newChildren.forEach((child, idx) => {
+    const childId = path + child.char;
+    const angle = (idx / total) * Math.PI * 2 - Math.PI / 2; // start from top
+    const dist  = G.IDEAL;
+    const gn    = new GNode(childId, child.char, node.id,
+                             child.subtree_count, child.is_end,
+                             child.word, child.has_children);
+    // Place at correct radial position immediately
+    gn.x  = node.x + Math.cos(angle) * dist;
+    gn.y  = node.y + Math.sin(angle) * dist;
+    // Small outward velocity so they don't collapse back
+    gn.vx = Math.cos(angle) * 2;
+    gn.vy = Math.sin(angle) * 2;
+
+    gNodes.set(childId, gn);
+    gEdges.push({
+      src:       node,
+      tgt:       gn,
+      wordCount: child.subtree_count,
+      bigramW:   child.bigram_weight || 0,
+    });
+  });
+
+  node.expanded = true;
+  updateNodeVisibility();
+}
+
+function gCollapse(node) {
+  const ids = gDescendants(node);
+  ids.forEach(id => gNodes.delete(id));
+  gEdges = gEdges.filter(e => !ids.has(e.tgt.id));
+  node.expanded = false;
+  updateNodeVisibility();
+}
+
+// ── Highlight path (sequential, letter by letter) ──────────────────────────
+async function syncGraphToPath(prefix) {
+  gNodes.forEach(n => n.highlighted = false);
+  const root = gNodes.get('root');
+  if (!root) return;
+  root.highlighted = true;
+
+  let currentId = 'root';
+  let currentPath = '';
+
+  for (const ch of prefix.toLowerCase()) {
+    const parent = gNodes.get(currentId);
+    if (!parent) break;
+    if (!parent.expanded) await gExpand(parent);
+    currentPath += ch;
+    const child = gNodes.get(currentPath);
+    if (!child) break;
+    child.highlighted = true;
+    currentId = currentPath;
+    // Delay between each letter so path "traces" visually
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+}
+
+// ── Initialise ─────────────────────────────────────────────────────────────
+async function initTrieGraph() {
+  gInit   = true;
+  gCanvas = document.getElementById('graph-canvas');
+  gCtx    = gCanvas.getContext('2d');
+
+  const rect  = gCanvas.getBoundingClientRect();
+  const cw = rect.width  || 1020;
+  const ch = rect.height || 500;
+
+  gCanvas.width  = cw * devicePixelRatio;
+  gCanvas.height = ch * devicePixelRatio;
+  gCtx.scale(devicePixelRatio, devicePixelRatio);
+  gW = cw;
+  gH = ch;
+
+  // Root node — fixed at centre
+  const root = new GNode('root', 'root', null, 10000, false, null, true);
+  root.x     = gW / 2;
+  root.y     = gH / 2;
+  root.fixed = true;
+  gNodes.set('root', root);
+
+  // Load root's children immediately
+  await gExpand(root);
+
+  // Mouse events
+  gCanvas.addEventListener('mousemove', e => {
+    const r  = gCanvas.getBoundingClientRect();
+    gMx = e.clientX - r.left;
+    gMy = e.clientY - r.top;
+
+    if (gDrag) {
+      gDrag.x = gMx; gDrag.y = gMy;
+      const now = Date.now();
+      gDragHist.push({ x: gMx, y: gMy, t: now });
+      if (gDragHist.length > 6) gDragHist.shift();
+    } else {
+      gHoverN = gNodeAt(gMx, gMy);
+      gHoverE = gHoverN ? null : gEdgeAt(gMx, gMy);
+      gCanvas.style.cursor = gHoverN ? 'pointer' : (gHoverE ? 'default' : 'grab');
+    }
+  });
+
+  gCanvas.addEventListener('mousedown', e => {
+    const r = gCanvas.getBoundingClientRect();
+    const x = e.clientX - r.left, y = e.clientY - r.top;
+    const n = gNodeAt(x, y);
+    if (n) {
+      gClickDown  = { node: n, x, y, t: Date.now() };
+      gDrag       = n;
+      n.dragging  = true;
+      gDragHist   = [{ x, y, t: Date.now() }];
+      gCanvas.style.cursor = 'grabbing';
+    }
+  });
+
+  gCanvas.addEventListener('mouseup', e => {
+    if (!gDrag) return;
+
+    // Compute throw velocity
+    if (gDragHist.length >= 2) {
+      const a = gDragHist[0], b = gDragHist[gDragHist.length - 1];
+      const dt = (b.t - a.t) || 16;
+      gDrag.vx = (b.x - a.x) / dt * 16;
+      gDrag.vy = (b.y - a.y) / dt * 16;
+    }
+
+    // Click detection: small movement + fast release
+    if (gClickDown) {
+      const dx   = e.clientX - gCanvas.getBoundingClientRect().left - gClickDown.x;
+      const dy   = e.clientY - gCanvas.getBoundingClientRect().top  - gClickDown.y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      const dt   = Date.now() - gClickDown.t;
+      if (dist < 6 && dt < 350) gExpand(gDrag); // click → expand
+    }
+
+    gDrag.dragging = false;
+    gDrag = null;
+    gClickDown = null;
+    gCanvas.style.cursor = 'grab';
+  });
+
+  // Start continuous loop
+  gLoop();
+
+  // If a prefix is already typed, sync immediately
+  const currentPrefix = document.getElementById('search-input').value.trim();
+  if (currentPrefix) syncGraphToPath(currentPrefix);
+}
+
+/* ── Utility: POST helper ── */
+async function post(url, body) {
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    return await res.json();
+  } catch (e) {
+    console.error('Request failed:', e);
+    return null;
+  }
+}
+
+</script>
+</body>
+</html>
