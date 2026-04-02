@@ -502,6 +502,377 @@
     .stat-item.purple .si-value { color:var(--purple); }
     .stat-item.teal   .si-value { color:var(--teal); }
     .stat-item.red    .si-value { color:var(--red); }
+
+    /* ── Login Button ── */
+    .login-btn {
+      font-family: var(--font-head);
+      font-size: .78rem;
+      font-weight: 600;
+      padding: .45rem 1.1rem;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: var(--surface2);
+      color: var(--text2);
+      cursor: pointer;
+      transition: all .2s;
+      letter-spacing: .03em;
+      display: flex;
+      align-items: center;
+      gap: .45rem;
+      white-space: nowrap;
+    }
+    .login-btn:hover {
+      background: var(--surface3);
+      border-color: rgba(255,255,255,.3);
+      color: var(--text);
+    }
+    .login-btn.logged-in {
+      border-color: rgba(255,255,255,.25);
+      color: var(--text);
+    }
+    .login-btn .dot-indicator {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 6px rgba(34,197,94,.7);
+      animation: pulseDot 2s ease infinite;
+    }
+    @keyframes pulseDot {
+      0%,100% { opacity:1; transform:scale(1); }
+      50%      { opacity:.6; transform:scale(.85); }
+    }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    /* ── Modal Overlay ── */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,.75);
+      backdrop-filter: blur(8px);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .3s;
+    }
+    .modal-overlay.open {
+      opacity: 1;
+      pointer-events: all;
+    }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: min(92vw, 560px);
+      padding: 2rem;
+      position: relative;
+      transform: translateY(20px) scale(.97);
+      transition: transform .3s cubic-bezier(.22,1,.36,1);
+      box-shadow: 0 24px 80px rgba(0,0,0,.6);
+    }
+    .modal-overlay.open .modal {
+      transform: translateY(0) scale(1);
+    }
+    .modal-close {
+      position: absolute; top: 1rem; right: 1rem;
+      background: transparent; border: none;
+      color: var(--muted); font-size: 1.2rem;
+      cursor: pointer; transition: color .2s;
+      line-height: 1;
+    }
+    .modal-close:hover { color: var(--text); }
+    .modal-title {
+      font-family: var(--font-head);
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-bottom: .25rem;
+    }
+    .modal-sub {
+      font-size: .68rem;
+      color: var(--muted);
+      margin-bottom: 1.4rem;
+      letter-spacing: .04em;
+    }
+    .modal-sub b { color: #ef4444; }
+    /* Tabs */
+    .auth-tabs {
+      display: flex;
+      gap: 0;
+      border-bottom: 1px solid var(--border2);
+      margin-bottom: 1.4rem;
+    }
+    .auth-tab {
+      font-family: var(--font-head);
+      font-size: .8rem;
+      font-weight: 600;
+      padding: .5rem 1.1rem;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      transition: all .2s;
+    }
+    .auth-tab.active {
+      color: var(--text);
+      border-bottom-color: var(--text);
+    }
+    /* Inputs */
+    .auth-field {
+      display: flex;
+      flex-direction: column;
+      gap: .4rem;
+      margin-bottom: 1rem;
+    }
+    .auth-field label {
+      font-size: .62rem;
+      text-transform: uppercase;
+      letter-spacing: .1em;
+      color: var(--muted);
+    }
+    .auth-input {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: .7rem 1rem;
+      font-family: var(--font-mono);
+      font-size: .9rem;
+      color: var(--text);
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+      width: 100%;
+    }
+    .auth-input:focus {
+      border-color: rgba(255,255,255,.4);
+      box-shadow: 0 0 0 3px rgba(255,255,255,.08);
+    }
+    .auth-submit {
+      width: 100%;
+      padding: .75rem;
+      font-family: var(--font-head);
+      font-size: .9rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 8px;
+      background: var(--text);
+      color: var(--bg);
+      cursor: pointer;
+      transition: opacity .2s, transform .1s;
+      letter-spacing: .04em;
+      margin-top: .3rem;
+    }
+    .auth-submit:hover { opacity: .88; }
+    .auth-submit:active { transform: scale(.98); }
+    .auth-msg {
+      font-size: .78rem;
+      margin-top: .7rem;
+      min-height: 1.2em;
+      text-align: center;
+    }
+    .auth-msg.error  { color: #ef4444; }
+    .auth-msg.success { color: #22c55e; }
+    /* RBT Canvas section */
+    .rbt-viz-section {
+      margin-top: 1.4rem;
+      border-top: 1px solid var(--border2);
+      padding-top: 1rem;
+    }
+    .rbt-viz-label {
+      font-size: .58rem;
+      text-transform: uppercase;
+      letter-spacing: .1em;
+      color: var(--muted);
+      margin-bottom: .6rem;
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+    }
+    .rbt-viz-label::before {
+      content: '';
+      display: block;
+      width: 3px; height: 10px;
+      background: #ef4444;
+      border-radius: 2px;
+    }
+    #rbt-canvas {
+      width: 100%;
+      height: 200px;
+      display: block;
+      border-radius: 8px;
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      cursor: grab;
+    }
+    #rbt-canvas:active { cursor: grabbing; }
+    .rbt-legend {
+      display: flex;
+      gap: 1rem;
+      margin-top: .5rem;
+      font-size: .62rem;
+      color: var(--muted);
+    }
+    .rbt-legend-dot {
+      display: inline-block;
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      margin-right: .3rem;
+    }
+    /* RBT Tooltip */
+    #rbt-tooltip {
+      position: fixed;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: .45rem .75rem;
+      font-size: .72rem;
+      font-family: var(--font-mono);
+      color: var(--text);
+      pointer-events: auto;
+      z-index: 2000;
+      display: none;
+      box-shadow: 0 6px 20px rgba(0,0,0,.5);
+      white-space: nowrap;
+    }
+    #rbt-tooltip .tt-name { font-weight: 700; font-size: .82rem; }
+    #rbt-tooltip .tt-color-RED   { color: #ef4444; }
+    #rbt-tooltip .tt-color-BLACK { color: #aaa; }
+    #rbt-tooltip .tt-del {
+      margin-top: .35rem;
+      font-size: .65rem;
+      color: #ef4444;
+      border-top: 1px solid rgba(255,255,255,.08);
+      padding-top: .35rem;
+      cursor: pointer;
+    }
+    #rbt-tooltip .tt-del:hover { text-decoration: underline; }
+    /* Delete panel */
+    .delete-panel {
+      margin-top: .9rem;
+      border-top: 1px solid var(--border2);
+      padding-top: .75rem;
+      display: none;
+    }
+    .delete-panel.visible { display: block; }
+    .delete-panel-label {
+      font-size: .58rem;
+      text-transform: uppercase;
+      letter-spacing: .1em;
+      color: #ef4444;
+      margin-bottom: .5rem;
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+    }
+    .delete-panel-label::before {
+      content: '';
+      display: block;
+      width: 3px; height: 10px;
+      background: #ef4444;
+      border-radius: 2px;
+    }
+    .delete-user-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .4rem;
+    }
+    .del-user-chip {
+      display: flex;
+      align-items: center;
+      gap: .4rem;
+      background: rgba(239,68,68,.08);
+      border: 1px solid rgba(239,68,68,.25);
+      border-radius: 6px;
+      padding: .3rem .65rem;
+      font-size: .72rem;
+      font-family: var(--font-mono);
+      color: var(--text2);
+    }
+    .del-user-chip .del-btn {
+      background: transparent;
+      border: none;
+      color: #ef4444;
+      cursor: pointer;
+      font-size: .95rem;
+      line-height: 1;
+      padding: 0;
+      transition: transform .15s;
+    }
+    .del-user-chip .del-btn:hover { transform: scale(1.3); }
+    /* Password wrapper with eye toggle */
+    .pw-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .pw-wrap .auth-input {
+      padding-right: 2.6rem;
+    }
+    .pw-eye {
+      position: absolute;
+      right: .6rem;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      color: var(--muted);
+      padding: 0;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 4px;
+      transition: color .2s, background .2s;
+    }
+    .pw-eye:hover { color: var(--text); background: rgba(255,255,255,.06); }
+    .pw-eye svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    /* Modal logged-in user bar */
+    .modal-user-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255,255,255,.04);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: .65rem 1rem;
+      margin-bottom: 1.2rem;
+    }
+    .modal-user-bar.visible { display: flex; }
+    .modal-user-info {
+      display: flex;
+      align-items: center;
+      gap: .6rem;
+      font-size: .85rem;
+    }
+    .modal-user-info .dot { width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 6px rgba(34,197,94,.6); }
+    .modal-user-info .uname { font-weight:600; color:var(--text); }
+    .modal-user-info .role  { font-size:.6rem;color:var(--muted);text-transform:uppercase;letter-spacing:.07em; }
+    .modal-logout-btn {
+      font-family: var(--font-head);
+      font-size: .75rem;
+      font-weight: 600;
+      padding: .35rem .9rem;
+      border-radius: 6px;
+      border: 1px solid rgba(239,68,68,.35);
+      background: rgba(239,68,68,.08);
+      color: #ef4444;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .modal-logout-btn:hover { background: rgba(239,68,68,.18); border-color: rgba(239,68,68,.6); }
+    /* Delete panel description */
+    .delete-desc {
+      font-size: .68rem;
+      color: var(--muted);
+      margin-bottom: .6rem;
+      line-height: 1.5;
+    }
+    .delete-desc b { color: var(--text2); }
   </style>
 </head>
 <body>
@@ -514,18 +885,110 @@
       BUILT WITH: 
       <span class="alg-badge" data-tip="Prefix Trie: A tree data structure used to store a set of strings. It achieves O(L) time complexity for ultra-fast autocomplete lookups, where L is the prefix length.">PREFIX TRIE</span> &middot;
       <span class="alg-badge" data-tip="BK-Tree (Burkhard-Keller Tree): A metric tree designed for discrete metric spaces. It enables rapid nearest-neighbor string searches, heavily optimizing autocorrect speed across 10,000 words.">BK-TREE</span> &middot;
-      <span class="alg-badge" data-tip="Levenshtein DP: Dynamic Programming approach to calculate the minimum edit distance (insertions, deletions, substitutions) between two words. Used for autocorrect ranking.">LEVENSHTEIN DP</span>
+      <span class="alg-badge" data-tip="Levenshtein DP: Dynamic Programming approach to calculate the minimum edit distance (insertions, deletions, substitutions) between two words. Used for autocorrect ranking.">LEVENSHTEIN DP</span> &middot;
+      <span class="alg-badge" style="color:#ef4444;border-bottom-color:#ef4444" data-tip="Red-Black Tree: A self-balancing BST where every node is RED or BLACK. Used for O(log n) user authentication lookups — the same structure Linux kernel, Java TreeMap, and database engines use to index records.">RED-BLACK TREE</span>
     </div>
   </div>
-  <div class="header-stats" id="header-stats">
-    <div class="header-stat purple"><span class="hs-label">Trie Nodes</span><span class="hs-value" id="h-nodes">—</span></div>
-    <div class="header-stat"><span class="hs-label">Edges</span><span class="hs-value" id="h-edges">—</span></div>
-    <div class="header-stat"><span class="hs-label">Max Depth</span><span class="hs-value" id="h-level">—</span></div>
-    <div class="header-stat"><span class="hs-label">Leaves</span><span class="hs-value" id="h-leaves">—</span></div>
-    <div class="header-stat teal"><span class="hs-label">Words</span><span class="hs-value" id="h-words">—</span></div>
-    <div class="header-stat"><span class="hs-label">BK-Tree</span><span class="hs-value" id="h-bk">—</span></div>
+  <div class="header-right">
+    <div class="header-stats" id="header-stats">
+      <div class="header-stat purple"><span class="hs-label">Trie Nodes</span><span class="hs-value" id="h-nodes">—</span></div>
+      <div class="header-stat"><span class="hs-label">Edges</span><span class="hs-value" id="h-edges">—</span></div>
+      <div class="header-stat"><span class="hs-label">Max Depth</span><span class="hs-value" id="h-level">—</span></div>
+      <div class="header-stat"><span class="hs-label">Leaves</span><span class="hs-value" id="h-leaves">—</span></div>
+      <div class="header-stat teal"><span class="hs-label">Words</span><span class="hs-value" id="h-words">—</span></div>
+      <div class="header-stat"><span class="hs-label">BK-Tree</span><span class="hs-value" id="h-bk">—</span></div>
+    </div>
+    <button class="login-btn" id="login-header-btn" onclick="openLoginModal()">⬡ Login</button>
   </div>
 </header>
+
+<!-- ── Login Modal ──────────────────────────────────────────────────────── -->
+<div class="modal-overlay" id="login-overlay" onclick="handleOverlayClick(event)">
+  <div class="modal">
+    <button class="modal-close" onclick="closeLoginModal()">✕</button>
+    <div class="modal-title">Access AutoMind</div>
+    <div class="modal-sub">Auth via <b>Red-Black Tree</b> — O(log n) &nbsp;·&nbsp; Default: <b style="color:var(--text)">admin</b> / <b style="color:var(--text)">admin</b></div>
+
+    <!-- Logged-in user bar (shown when already authenticated) -->
+    <div class="modal-user-bar" id="modal-user-bar">
+      <div class="modal-user-info">
+        <span class="dot"></span>
+        <div>
+          <div class="uname" id="modal-username-display">—</div>
+          <div class="role" id="modal-user-role">authenticated</div>
+        </div>
+      </div>
+      <button class="modal-logout-btn" onclick="doLogout()">Logout</button>
+    </div>
+
+    <div id="auth-forms-wrap">
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-login-btn" onclick="switchAuthTab('login')">Login</button>
+      <button class="auth-tab" id="tab-register-btn" onclick="switchAuthTab('register')">Register</button>
+    </div>
+
+    <!-- Login Form -->
+    <div id="form-login">
+      <div class="auth-field">
+        <label for="auth-user-login">Username</label>
+        <input id="auth-user-login" class="auth-input" type="text" placeholder="Enter username" autocomplete="off" spellcheck="false" />
+      </div>
+      <div class="auth-field">
+        <label for="auth-pass-login">Password</label>
+        <div class="pw-wrap">
+          <input id="auth-pass-login" class="auth-input" type="password" placeholder="Enter password" />
+          <button class="pw-eye" type="button" onclick="togglePassword('auth-pass-login', this)" title="Show password">
+            <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+      </div>
+      <button class="auth-submit" onclick="doLogin()">Login</button>
+      <div class="auth-msg" id="login-msg"></div>
+    </div>
+
+    <!-- Register Form -->
+    <div id="form-register" style="display:none">
+      <div class="auth-field">
+        <label for="auth-user-reg">Username</label>
+        <input id="auth-user-reg" class="auth-input" type="text" placeholder="Choose a username (min 3 chars)" autocomplete="off" spellcheck="false" />
+      </div>
+      <div class="auth-field">
+        <label for="auth-pass-reg">Password</label>
+        <div class="pw-wrap">
+          <input id="auth-pass-reg" class="auth-input" type="password" placeholder="Choose a password (min 6 chars)" />
+          <button class="pw-eye" type="button" onclick="togglePassword('auth-pass-reg', this)" title="Show password">
+            <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+      </div>
+      <button class="auth-submit" onclick="doRegister()">Create Account</button>
+      <div class="auth-msg" id="register-msg"></div>
+    </div>
+    </div><!-- end auth-forms-wrap -->
+
+    <!-- RBT Visualization -->
+    <div class="rbt-viz-section">
+      <div class="rbt-viz-label">Red-Black Tree — Drag nodes · Hover to inspect</div>
+      <canvas id="rbt-canvas"></canvas>
+      <div class="rbt-legend">
+        <span><span class="rbt-legend-dot" style="background:#ef4444"></span>RED node</span>
+        <span><span class="rbt-legend-dot" style="background:#e5e5e5"></span>BLACK node</span>
+        <span><span class="rbt-legend-dot" style="background:#facc15"></span>Search path</span>
+        <span style="margin-left:auto;color:var(--muted)">Drag · Hover</span>
+      </div>
+      <!-- Delete panel: visible only when logged in -->
+      <div class="delete-panel" id="delete-panel">
+        <div class="delete-panel-label">⚠ Manage Accounts</div>
+        <div class="delete-desc" id="delete-desc">
+          <b>admin</b> can delete any account &nbsp;·&nbsp; others can only delete their own.
+          Click <b style="color:#ef4444">✕</b> next to a username to remove it from the Red-Black Tree.
+        </div>
+        <div class="delete-user-list" id="delete-user-list"></div>
+        <div class="auth-msg" id="delete-msg" style="text-align:left;margin-top:.5rem"></div>
+      </div>
+    </div>
+  </div>
+</div>
 
 <!-- ── Main ──────────────────────────────────────────────────────────── -->
 <main>
@@ -660,11 +1123,17 @@ const actionBtn = document.getElementById('action-btn');
 /* ── Init ── */
 window.addEventListener('DOMContentLoaded', () => {
   loadHeaderStats();
-  initTrieGraph(); // Start building graph in background immediately
+  initTrieGraph();
+  checkSession();
   input.addEventListener('input', onInput);
   input.addEventListener('keydown', e => {
     if (e.key === 'Enter') handleAction();
   });
+  // Allow Enter key in auth inputs
+  document.getElementById('auth-pass-login').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+  document.getElementById('auth-user-login').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+  document.getElementById('auth-pass-reg').addEventListener('keydown',   e => { if(e.key==='Enter') doRegister(); });
+  document.getElementById('auth-user-reg').addEventListener('keydown',   e => { if(e.key==='Enter') doRegister(); });
 });
 
 /* ── Mode Toggle ── */
@@ -1748,6 +2217,551 @@ async function post(url, body) {
   }
 }
 
+
+/* ══════════════════════════════════════════════════════════════
+   AUTH + RED-BLACK TREE VISUALISATION
+═══════════════════════════════════════════════════════════════ */
+
+let _rbtData    = null;   // {nodes, edges} from server
+let _searchPath = [];     // node ids highlighted during search
+let _authMode   = 'login';
+let _animFrame  = null;
+
+// ── Session ──────────────────────────────────────────────────
+async function checkSession() {
+  const res = await fetch('/session-status');
+  const data = await res.json();
+  if (data.logged_in) setLoggedInUI(data.username);
+}
+
+// ── Modal open/close ─────────────────────────────────────────
+function openLoginModal() {
+  const overlay = document.getElementById('login-overlay');
+  overlay.classList.add('open');
+  loadRBTViz();   // fetch tree structure
+  setTimeout(() => document.getElementById('auth-user-login').focus(), 320);
+}
+
+function closeLoginModal() {
+  document.getElementById('login-overlay').classList.remove('open');
+  clearAuthMsgs();
+}
+
+function handleOverlayClick(e) {
+  if (e.target === document.getElementById('login-overlay')) closeLoginModal();
+}
+
+function switchAuthTab(tab) {
+  _authMode = tab;
+  document.getElementById('form-login').style.display    = tab === 'login'    ? 'block' : 'none';
+  document.getElementById('form-register').style.display = tab === 'register'  ? 'block' : 'none';
+  document.getElementById('tab-login-btn').classList.toggle('active',    tab === 'login');
+  document.getElementById('tab-register-btn').classList.toggle('active', tab === 'register');
+  clearAuthMsgs();
+  _searchPath = [];
+  drawRBT();
+}
+
+function clearAuthMsgs() {
+  document.getElementById('login-msg').textContent    = '';
+  document.getElementById('register-msg').textContent = '';
+  document.getElementById('login-msg').className      = 'auth-msg';
+  document.getElementById('register-msg').className   = 'auth-msg';
+}
+
+// ── Login ─────────────────────────────────────────────────────
+async function doLogin() {
+  const username = document.getElementById('auth-user-login').value.trim();
+  const password = document.getElementById('auth-pass-login').value;
+  const msgEl    = document.getElementById('login-msg');
+
+  if (!username || !password) {
+    showMsg(msgEl, 'Please enter username and password.', 'error'); return;
+  }
+  showMsg(msgEl, 'Searching Red-Black Tree…', '');
+
+  try {
+    const res  = await fetch('/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+    const data = await res.json();
+
+    // Highlight search path on the RBT canvas
+    if (data.path && _rbtData) {
+      const pathUsernames = data.path.map(p => p.username);
+      _searchPath = _rbtData.nodes
+        .filter(n => pathUsernames.includes(n.username))
+        .map(n => n.id);
+      animateSearchPath();
+    }
+
+    if (data.success) {
+      showMsg(msgEl, `✓ Welcome, ${data.username}!`, 'success');
+      setTimeout(() => {
+        setLoggedInUI(data.username);
+        closeLoginModal();
+      }, 900);
+    } else {
+      showMsg(msgEl, data.error || 'Login failed.', 'error');
+    }
+  } catch (e) {
+    showMsg(msgEl, 'Server error.', 'error');
+  }
+}
+
+// ── Register ──────────────────────────────────────────────────
+async function doRegister() {
+  const username = document.getElementById('auth-user-reg').value.trim();
+  const password = document.getElementById('auth-pass-reg').value;
+  const msgEl    = document.getElementById('register-msg');
+
+  if (!username || !password) {
+    showMsg(msgEl, 'Please fill all fields.', 'error'); return;
+  }
+  showMsg(msgEl, 'Inserting into Red-Black Tree…', '');
+
+  try {
+    const res  = await fetch('/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+    const data = await res.json();
+
+    if (data.success) {
+      _rbtData    = data.tree;    // tree updated after insert
+      _searchPath = [];
+      drawRBT();
+      showMsg(msgEl, `✓ Account created! You can now login.`, 'success');
+      setTimeout(() => switchAuthTab('login'), 1400);
+    } else {
+      showMsg(msgEl, data.error || 'Registration failed.', 'error');
+    }
+  } catch (e) {
+    showMsg(msgEl, 'Server error.', 'error');
+  }
+}
+
+// ── Logout ────────────────────────────────────────────────────
+async function doLogout() {
+  await fetch('/logout', { method: 'POST' });
+  setLoggedOutUI();
+}
+
+// ── UI State ──────────────────────────────────────────────────
+function setLoggedInUI(username) {
+  const btn = document.getElementById('login-header-btn');
+  btn.classList.add('logged-in');
+  btn.innerHTML = `<span class="dot-indicator"></span>${username} <span style="color:var(--muted);font-weight:400">▾</span>`;
+  btn.onclick = () => {
+    if (confirm(`Logged in as "${username}". Logout?`)) doLogout();
+  };
+}
+
+function setLoggedOutUI() {
+  const btn = document.getElementById('login-header-btn');
+  btn.classList.remove('logged-in');
+  btn.innerHTML = '⬡ Login';
+  btn.onclick = openLoginModal;
+}
+
+function showMsg(el, text, type) {
+  el.textContent = text;
+  el.className   = 'auth-msg' + (type ? ' ' + type : '');
+}
+
+// ── RBT Canvas — Interactive Draggable Engine ─────────────────
+// Node positions stored in _rbtPos map; supports drag + hover tooltip + animated search path
+
+let _rbtPos      = {};    // id → {x, y, vx, vy}
+let _rbtDrag     = null;  // currently dragged node id
+let _rbtHover    = null;  // currently hovered node id
+let _rbtLoopId   = null;
+let _rbtMx = 0, _rbtMy = 0;
+let _rbtDragOX = 0, _rbtDragOY = 0;
+const _RBT_R     = 22;    // base node radius
+let _currentUser = null;  // logged-in username
+
+async function loadRBTViz() {
+  try {
+    const res = await fetch('/rbt-viz');
+    _rbtData  = await res.json();
+    _searchPath = [];
+    _initRBTPositions();
+    _startRBTLoop();
+    _refreshDeletePanel();
+  } catch(e) {}
+}
+
+function _initRBTPositions() {
+  if (!_rbtData) return;
+  const canvas = document.getElementById('rbt-canvas');
+  const W = canvas.offsetWidth  || 460;
+  const H = canvas.offsetHeight || 200;
+
+  // BFS layout: assign positions by depth layer
+  const byDepth = {};
+  _rbtData.nodes.forEach(n => {
+    if (!byDepth[n.depth]) byDepth[n.depth] = [];
+    byDepth[n.depth].push(n);
+  });
+  const maxDepth = Math.max(0, ..._rbtData.nodes.map(n => n.depth));
+  const rowH     = (H - 40) / (maxDepth + 1 || 1);
+
+  _rbtData.nodes.forEach(n => {
+    if (_rbtPos[n.id]) return; // keep existing drag positions
+    const row   = byDepth[n.depth];
+    const idx   = row.indexOf(n);
+    const cellW = (W - 40) / row.length;
+    _rbtPos[n.id] = {
+      x:  20 + cellW * idx + cellW / 2,
+      y:  28 + n.depth * rowH,
+      vx: 0, vy: 0,
+    };
+  });
+}
+
+function _startRBTLoop() {
+  if (_rbtLoopId) cancelAnimationFrame(_rbtLoopId);
+  function loop() {
+    _drawRBTFrame();
+    _rbtLoopId = requestAnimationFrame(loop);
+  }
+  loop();
+}
+
+function _nodeAt(x, y) {
+  if (!_rbtData) return null;
+  for (const n of _rbtData.nodes) {
+    const p  = _rbtPos[n.id];
+    if (!p) continue;
+    const dx = p.x - x, dy = p.y - y;
+    if (Math.sqrt(dx*dx + dy*dy) < _RBT_R + 4) return n;
+  }
+  return null;
+}
+
+function _initRBTEvents() {
+  const canvas = document.getElementById('rbt-canvas');
+  if (canvas._eventsAttached) return;
+  canvas._eventsAttached = true;
+
+  canvas.addEventListener('mousemove', e => {
+    const r  = canvas.getBoundingClientRect();
+    _rbtMx   = e.clientX - r.left;
+    _rbtMy   = e.clientY - r.top;
+
+    if (_rbtDrag) {
+      const p  = _rbtPos[_rbtDrag];
+      if (p) { p.x = _rbtMx + _rbtDragOX; p.y = _rbtMy + _rbtDragOY; }
+    } else {
+      const n  = _nodeAt(_rbtMx, _rbtMy);
+      _rbtHover = n ? n.id : null;
+      canvas.style.cursor = n ? 'pointer' : 'grab';
+      _showRBTTooltip(n, e.clientX, e.clientY);
+    }
+  });
+
+  canvas.addEventListener('mousedown', e => {
+    const r  = canvas.getBoundingClientRect();
+    const mx = e.clientX - r.left, my = e.clientY - r.top;
+    const n  = _nodeAt(mx, my);
+    if (n) {
+      _rbtDrag   = n.id;
+      const p    = _rbtPos[n.id];
+      _rbtDragOX = p.x - mx;
+      _rbtDragOY = p.y - my;
+      canvas.style.cursor = 'grabbing';
+      e.preventDefault();
+    }
+  });
+
+  canvas.addEventListener('mouseup', () => {
+    _rbtDrag = null;
+    canvas.style.cursor = 'grab';
+  });
+
+  canvas.addEventListener('mouseleave', () => {
+    _rbtDrag  = null;
+    _rbtHover = null;
+    _hideRBTTooltip();
+  });
+}
+
+function _showRBTTooltip(node, cx, cy) {
+  const tt = document.getElementById('rbt-tooltip');
+  if (!node) { tt.style.display = 'none'; return; }
+
+  const canDel = _currentUser === 'admin' || _currentUser === node.username;
+  tt.innerHTML = `
+    <div class="tt-name">${node.username}</div>
+    <div class="tt-color-${node.color}" style="font-size:.65rem;margin-top:2px">
+      ${node.color} node · depth ${node.depth}
+    </div>
+    ${canDel ? `<div class="tt-del" onclick="deleteUser('${node.username}')">✕ Delete account</div>` : ''}
+  `;
+  tt.style.display = 'block';
+  tt.style.left    = (cx + 14) + 'px';
+  tt.style.top     = (cy - 10) + 'px';
+}
+
+function _hideRBTTooltip() {
+  const tt = document.getElementById('rbt-tooltip');
+  if (tt) tt.style.display = 'none';
+}
+
+function animateSearchPath() {
+  if (!_rbtData) return;
+  animatePrecomputedPath(_searchPath.slice());
+}
+
+function animatePrecomputedPath(ids) {
+  let step = 0;
+  function tick() {
+    // Reveal path node by node
+    const visible = ids.slice(0, step + 1);
+    _drawRBTFrame(visible);
+    step++;
+    if (step < ids.length) setTimeout(tick, 220);
+    else _drawRBTFrame(ids); // final state
+  }
+  tick();
+}
+
+function _drawRBTFrame(overrideHl) {
+  const canvas = document.getElementById('rbt-canvas');
+  if (!canvas) return;
+  const W   = canvas.offsetWidth;
+  const H   = canvas.offsetHeight;
+  // Only resize if needed
+  if (canvas.width !== W * devicePixelRatio || canvas.height !== H * devicePixelRatio) {
+    canvas.width  = W * devicePixelRatio;
+    canvas.height = H * devicePixelRatio;
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+
+  if (!_rbtData || _rbtData.nodes.length === 0) {
+    ctx.fillStyle = 'rgba(255,255,255,.15)';
+    ctx.font      = '12px JetBrains Mono,monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('No users yet.', W / 2, H / 2);
+    return;
+  }
+
+  const hIds = overrideHl !== undefined ? overrideHl : _searchPath;
+
+  // Draw edges
+  _rbtData.edges.forEach(e => {
+    const from = _rbtPos[e.from], to = _rbtPos[e.to];
+    if (!from || !to) return;
+    const isPathEdge = hIds.includes(e.from) && hIds.includes(e.to);
+    ctx.beginPath();
+    ctx.moveTo(from.x, from.y);
+    ctx.lineTo(to.x, to.y);
+    ctx.strokeStyle = isPathEdge ? 'rgba(250,204,21,.55)' : 'rgba(255,255,255,.1)';
+    ctx.lineWidth   = isPathEdge ? 2 : 1.5;
+    ctx.stroke();
+  });
+
+  // Draw nodes
+  _rbtData.nodes.forEach(n => {
+    const pos = _rbtPos[n.id];
+    if (!pos) return;
+    const isHl    = hIds.includes(n.id);
+    const isLast  = isHl && hIds[hIds.length - 1] === n.id;
+    const isHover = _rbtHover === n.id;
+    const r       = _RBT_R + (isHover ? 3 : 0) + (isHl ? 2 : 0);
+
+    // Glow
+    if (isHl || isHover) {
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, r + 7, 0, Math.PI * 2);
+      ctx.fillStyle = isLast
+        ? 'rgba(250,204,21,.35)'
+        : isHover
+          ? 'rgba(255,255,255,.08)'
+          : 'rgba(250,204,21,.15)';
+      ctx.fill();
+    }
+
+    // Fill
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
+    let fill;
+    if (isLast)           fill = '#facc15';
+    else if (isHl)        fill = 'rgba(250,204,21,.5)';
+    else if (n.color === 'RED') fill = '#c0392b';
+    else                  fill = '#2a2a2a';
+    ctx.fillStyle = fill;
+    ctx.fill();
+
+    // Border
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
+    if (isLast || isHl)   ctx.strokeStyle = '#facc15';
+    else if (isHover)     ctx.strokeStyle = 'rgba(255,255,255,.5)';
+    else if (n.color === 'RED') ctx.strokeStyle = 'rgba(220,60,60,.7)';
+    else                  ctx.strokeStyle = 'rgba(255,255,255,.18)';
+    ctx.lineWidth = isHl || isHover ? 2 : 1.5;
+    ctx.stroke();
+
+    // Label: first 3 chars of username
+    ctx.fillStyle    = (isLast) ? '#000' : '#fff';
+    ctx.font         = `bold ${Math.max(8, r - 7)}px JetBrains Mono,monospace`;
+    ctx.textAlign    = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(n.username.slice(0, 3).toUpperCase(), pos.x, pos.y);
+  });
+}
+
+// ── Delete ────────────────────────────────────────────────────
+function _refreshDeletePanel() {
+  const panel   = document.getElementById('delete-panel');
+  const listEl  = document.getElementById('delete-user-list');
+  if (!panel || !listEl) return;
+
+  if (!_currentUser) { panel.classList.remove('visible'); return; }
+
+  panel.classList.add('visible');
+  const users = _rbtData ? _rbtData.nodes.map(n => n.username) : [];
+  const canSeeAll = _currentUser === 'admin';
+  const shown = canSeeAll ? users : users.filter(u => u === _currentUser);
+
+  listEl.innerHTML = shown.map(u => `
+    <div class="del-user-chip">
+      <span>${u}</span>
+      <button class="del-btn" title="Delete ${u}" onclick="deleteUser('${u}')">✕</button>
+    </div>
+  `).join('');
+}
+
+async function deleteUser(username) {
+  const msgEl = document.getElementById('delete-msg');
+  if (!confirm(`Delete account "${username}"? This cannot be undone.`)) return;
+
+  try {
+    const res  = await fetch('/delete-user', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username })
+    });
+    const data = await res.json();
+
+    if (data.success) {
+      _rbtData    = data.tree;
+      _rbtPos     = {};          // reset positions so tree redraws fresh
+      _searchPath = [];
+      _initRBTPositions();
+      _refreshDeletePanel();
+      _hideRBTTooltip();
+
+      if (data.self_deleted) {
+        _currentUser = null;
+        setLoggedOutUI();
+        closeLoginModal();
+      } else {
+        if (msgEl) showMsg(msgEl, `✓ "${username}" deleted.`, 'success');
+      }
+    } else {
+      if (msgEl) showMsg(msgEl, data.error || 'Failed.', 'error');
+    }
+  } catch(e) {
+    if (msgEl) showMsg(msgEl, 'Server error.', 'error');
+  }
+}
+
+// ── Override setLoggedInUI / setLoggedOutUI to track _currentUser ──
+const _origSetLoggedInUI  = setLoggedInUI;
+const _origSetLoggedOutUI = setLoggedOutUI;
+
+function setLoggedInUI(username) {
+  _currentUser = username;
+
+  // Header button
+  const btn = document.getElementById('login-header-btn');
+  btn.classList.add('logged-in');
+  btn.innerHTML = `<span class="dot-indicator"></span>${username}`;
+  btn.onclick = openLoginModal; // Always open modal instead of logging out instantly
+
+  // Modal interior
+  const formsWrap = document.getElementById('auth-forms-wrap');
+  const userBar   = document.getElementById('modal-user-bar');
+  const nameDisp  = document.getElementById('modal-username-display');
+  const roleDisp  = document.getElementById('modal-user-role');
+
+  if (formsWrap) formsWrap.style.display = 'none';
+  if (userBar)   userBar.classList.add('visible');
+  if (nameDisp)  nameDisp.textContent = username;
+  if (roleDisp)  roleDisp.textContent = username === 'admin' ? 'Administrator' : 'Standard User';
+
+  // Refresh delete panel
+  _refreshDeletePanel();
+}
+
+function setLoggedOutUI() {
+  _currentUser = null;
+
+  // Header button
+  const btn = document.getElementById('login-header-btn');
+  btn.classList.remove('logged-in');
+  btn.innerHTML = '⬡ Login';
+  btn.onclick = openLoginModal;
+
+  // Modal interior
+  const formsWrap = document.getElementById('auth-forms-wrap');
+  const userBar   = document.getElementById('modal-user-bar');
+
+  if (formsWrap) formsWrap.style.display = 'block';
+  if (userBar)   userBar.classList.remove('visible');
+
+  // Switch to login tab safely
+  if (typeof switchAuthTab === 'function') switchAuthTab('login');
+  
+  _refreshDeletePanel();
+}
+
+// drawRBT is now an alias for _drawRBTFrame (for legacy call sites)
+function drawRBT(step, ids) {
+  if (ids !== undefined) _drawRBTFrame(ids);
+  else _drawRBTFrame();
+}
+
+// Attach events when modal opens (canvas must exist in DOM)
+const _origOpenLoginModal = openLoginModal;
+function openLoginModal() {
+  const overlay = document.getElementById('login-overlay');
+  overlay.classList.add('open');
+  loadRBTViz();
+  setTimeout(() => {
+    _initRBTEvents();
+    document.getElementById('auth-user-login').focus();
+  }, 120);
+}
+
+// ── Show/Hide Password Toggle ─────────────────────────────────
+function togglePassword(inputId, btn) {
+  const inp = document.getElementById(inputId);
+  if (!inp) return;
+  const eyeOpen   = '<svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const eyeClosed = '<svg viewBox="0 0 24 24"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24M1 1l22 22"/></svg>';
+  
+  if (inp.type === 'password') {
+    inp.type = 'text';
+    btn.innerHTML = eyeClosed;
+    btn.title = 'Hide password';
+  } else {
+    inp.type = 'password';
+    btn.innerHTML = eyeOpen;
+    btn.title = 'Show password';
+  }
+}
+
 </script>
+<div id="rbt-tooltip"></div>
 </body>
 </html>

@@ -11,12 +11,14 @@ Routes:
 """
 
 import time
-from flask import Flask, render_template, request, jsonify
+from flask import Flask, render_template, request, jsonify, session
 
 from dataset import trie, bktree, word_freq, letter_frequency, letter_edges, bigram_freq
 from structures import edit_distance
+from auth import rbt_users, hash_password, save_users
 
 app = Flask(__name__)
+app.secret_key = 'automind-rbt-secret-2024'  # change in production
 
 
 # ── helpers ──────────────────────────────────────────────────────────────────
@@ -171,6 +173,107 @@ def autocorrect():
             'matches':       len(suggestions),
         },
     })
+
+
+# ── Auth Routes ──────────────────────────────────────────────────────────────
+
+@app.route('/login', methods=['POST'])
+def login():
+    data     = request.get_json(force=True) or {}
+    username = data.get('username', '').strip()
+    password = data.get('password', '').strip()
+
+    if not username or not password:
+        return jsonify({'success': False, 'error': 'Username and password required.'}), 400
+
+    pw_hash = hash_password(password)
+    node, path = rbt_users.search(username)
+
+    path_info = [{'username': n.username, 'color': n.color} for n in path]
+
+    if node and node.pw_hash == pw_hash:
+        session['user'] = username
+        return jsonify({'success': True, 'username': username, 'path': path_info})
+    else:
+        return jsonify({'success': False, 'error': 'Invalid username or password.', 'path': path_info})
+
+
+@app.route('/register', methods=['POST'])
+def register():
+    data     = request.get_json(force=True) or {}
+    username = data.get('username', '').strip()
+    password = data.get('password', '').strip()
+
+    if not username or not password:
+        return jsonify({'success': False, 'error': 'Username and password required.'}), 400
+    if len(username) < 3:
+        return jsonify({'success': False, 'error': 'Username must be at least 3 characters.'}), 400
+    if len(password) < 6:
+        return jsonify({'success': False, 'error': 'Password must be at least 6 characters.'}), 400
+
+    pw_hash = hash_password(password)
+    inserted = rbt_users.insert(username, pw_hash)
+
+    if not inserted:
+        return jsonify({'success': False, 'error': f'Username "{username}" already exists.'})
+
+    save_users(rbt_users)
+    tree_data = rbt_users.to_viz_dict()
+    return jsonify({'success': True, 'username': username, 'tree': tree_data})
+
+
+@app.route('/logout', methods=['POST'])
+def logout():
+    session.pop('user', None)
+    return jsonify({'success': True})
+
+
+@app.route('/delete-user', methods=['POST'])
+def delete_user():
+    """
+    Delete a user from the RBT.
+    Rules:
+      - Any logged-in user can delete their OWN account.
+      - 'admin' can delete ANY account.
+    """
+    requester = session.get('user')
+    if not requester:
+        return jsonify({'success': False, 'error': 'Not logged in.'}), 401
+
+    data   = request.get_json(force=True) or {}
+    target = data.get('username', '').strip()
+
+    if not target:
+        return jsonify({'success': False, 'error': 'No username specified.'}), 400
+
+    # Permission check
+    if requester != target and requester != 'admin':
+        return jsonify({'success': False, 'error': 'Permission denied.'}), 403
+
+    # Cannot delete admin via self-delete if it would leave tree empty (optional guard)
+    deleted = rbt_users.delete(target)
+    if not deleted:
+        return jsonify({'success': False, 'error': f'User "{target}" not found.'})
+
+    save_users(rbt_users)
+
+    # If user deleted their own account, log them out
+    if requester == target:
+        session.pop('user', None)
+
+    return jsonify({'success': True, 'tree': rbt_users.to_viz_dict(), 'self_deleted': requester == target})
+
+
+@app.route('/rbt-viz')
+def rbt_viz():
+    """Returns full RBT structure for visualisation."""
+    return jsonify(rbt_users.to_viz_dict())
+
+
+@app.route('/session-status')
+def session_status():
+    user = session.get('user')
+    return jsonify({'logged_in': user is not None, 'username': user})
 
 
 if __name__ == '__main__':
