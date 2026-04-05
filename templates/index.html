@@ -275,6 +275,92 @@
     .sug-freq-val { font-size:.68rem; color:var(--muted); min-width:38px; text-align:right; }
     .no-results { color:var(--muted); font-size:.85rem; padding:.4rem 0; }
 
+    /* ── Empty state ── */
+    .empty-state {
+      display:flex; flex-direction:column; align-items:center; gap:.6rem;
+      padding:1.4rem 1rem; color:var(--muted);
+    }
+    .empty-state svg { opacity:.35; }
+    .empty-state p   { font-size:.8rem; margin:0; }
+
+    /* ── Skeleton loader ── */
+    .skeleton-list { display:flex; flex-direction:column; gap:.28rem; }
+    .skeleton-item {
+      height:38px; border-radius:7px;
+      background: linear-gradient(90deg,
+        rgba(255,255,255,.04) 25%,
+        rgba(255,255,255,.09) 50%,
+        rgba(255,255,255,.04) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.2s ease infinite;
+    }
+    @keyframes shimmer {
+      from { background-position: 200% 0; }
+      to   { background-position: -200% 0; }
+    }
+
+    /* ── Clear button & search layout ── */
+    .search-row { display:flex; gap:1rem; }
+    #search-box-wrap { position:relative; flex:1; display:flex; }
+    #clear-btn {
+      position:absolute; right:12px; top:50%; transform:translateY(-50%);
+      background:none; border:none; color:var(--muted); cursor:pointer;
+      font-size:1.1rem; line-height:1; padding:.25rem .4rem;
+      border-radius:50%; transition:color .15s, background .15s;
+      display:none;
+    }
+    #clear-btn:hover { color:var(--text); background:rgba(255,255,255,.08); }
+
+    /* ── How-it-works tooltip ── */
+    .tab-btn { position:relative; }
+    .hiw-tooltip {
+      position:absolute; bottom:calc(100% + 8px); left:50%; transform:translateX(-50%);
+      background:var(--surface3); border:1px solid var(--border);
+      border-radius:8px; padding:.6rem .85rem;
+      font-size:.7rem; line-height:1.5; color:var(--text);
+      width:200px; text-align:left; pointer-events:none;
+      opacity:0; transition:opacity .2s;
+      z-index:999; box-shadow:0 8px 24px rgba(0,0,0,.4);
+      white-space:normal;
+    }
+    .hiw-tooltip::after {
+      content:''; position:absolute; top:100%; left:50%; transform:translateX(-50%);
+      border:6px solid transparent; border-top-color:var(--border);
+    }
+    .tab-btn:hover .hiw-tooltip { opacity:1; }
+
+    /* ── History panel ── */
+    #history-panel {
+      margin-top:1rem;
+      background:var(--surface2);
+      border:1px solid var(--border2);
+      border-radius:9px;
+      padding:.7rem .9rem;
+      display:none;
+    }
+    .history-label {
+      font-size:.58rem; text-transform:uppercase; letter-spacing:.1em;
+      color:var(--muted); margin-bottom:.5rem;
+      display:flex; align-items:center; gap:.4rem;
+    }
+    .history-label::before { content:''; display:block; width:3px; height:10px; background:var(--amber); border-radius:2px; }
+    .history-list { display:flex; flex-direction:column; gap:.22rem; }
+    .history-item {
+      display:flex; align-items:center; justify-content:space-between;
+      padding:.3rem .55rem; border-radius:5px;
+      cursor:pointer; transition:background .15s;
+      font-size:.78rem;
+    }
+    .history-item:hover { background:rgba(255,255,255,.06); }
+    .history-item .hi-query { color:var(--text); font-family:var(--font-mono); }
+    .history-item .hi-mode {
+      font-size:.6rem; padding:.08rem .3rem; border-radius:3px;
+      background:rgba(124,107,255,.15); color:var(--purple);
+    }
+    .history-item .hi-mode.correct {
+      background:rgba(0,229,176,.1); color:var(--teal);
+    }
+
     /* Viz panel */
     .viz-placeholder {
       color:var(--muted); font-size:.8rem;
@@ -319,8 +405,14 @@
       display: none;
       padding: 1.5rem;
       min-height: 220px;
+      opacity: 0;
+      animation: tabFadeIn .22s ease forwards;
     }
     .tab-content.active { display: block; }
+    @keyframes tabFadeIn {
+      from { opacity:0; transform:translateY(6px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
     /* Tab colored dots */
     .tab-dot {
       display:inline-block; width:6px; height:6px; border-radius:50%;
@@ -873,6 +965,383 @@
       line-height: 1.5;
     }
     .delete-desc b { color: var(--text2); }
+
+    /* Presentation Overlays */
+    .pres-tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 1.5rem;
+      margin-left: 1.5rem;
+      border-left: 1px solid rgba(255,255,255,0.08);
+      padding-left: 1.5rem;
+      transform: translateY(-2px);
+    }
+    .pres-tab {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-family: var(--font-head);
+      font-size: .8rem;
+      font-weight: 500;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      position: relative;
+      transition: color .2s;
+    }
+    .pres-tab:hover {
+      color: var(--text);
+    }
+    .pres-tab::after {
+      content: '';
+      position: absolute;
+      bottom: -6px;
+      left: 0;
+      width: 100%;
+      height: 2px;
+      background: var(--purple);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform .2s ease-out;
+    }
+    .pres-tab:hover::after {
+      transform: scaleX(1);
+    }
+    .pres-modal {
+      width: 90vw;
+      max-width: 1200px;
+      max-height: 85vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .pres-content {
+      overflow-y: auto;
+      padding-right: 10px;
+    }
+    .pres-content::-webkit-scrollbar { width: 6px; }
+    .pres-content::-webkit-scrollbar-track { background: transparent; }
+    .pres-content::-webkit-scrollbar-thumb { background: rgba(255,255,255,.1); border-radius: 4px; }
+    
+    .pres-section {
+      margin-bottom: 2.5rem;
+    }
+    .pres-section h2 {
+      font-family: var(--font-head);
+      font-size: 1.4rem;
+      color: var(--text);
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: .6rem;
+    }
+    .pres-section h2::before {
+      content: '';
+      display: inline-block;
+      width: 4px;
+      height: 1.2rem;
+      background: var(--purple);
+      border-radius: 2px;
+    }
+    .pres-section p {
+      color: var(--text2);
+      line-height: 1.6;
+      font-size: .95rem;
+      margin-bottom: 1rem;
+    }
+    .pres-section ul {
+      color: var(--text2);
+      line-height: 1.6;
+      font-size: .95rem;
+      padding-left: 1.5rem;
+      margin-bottom: 1rem;
+    }
+    .pres-section li { margin-bottom: 0.4rem; }
+    .team-badge {
+      display: inline-block;
+      background: rgba(124, 107, 255, 0.1);
+      border: 1px solid rgba(124, 107, 255, 0.3);
+      color: #d0d0ff;
+      padding: .4rem .8rem;
+      border-radius: 6px;
+      font-size: .85rem;
+      font-family: var(--font-mono);
+      margin-right: .8rem;
+      margin-bottom: .8rem;
+    }
+    .algo-box {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 8px;
+      padding: 1.2rem;
+      margin-bottom: 1.2rem;
+    }
+    .algo-box h3 { margin: 0 0 .8rem 0; color: var(--purple); font-size: 1.1rem; }
+    .code-block {
+      background: #0d0d12;
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 6px;
+      padding: 1rem;
+      font-family: var(--font-mono);
+      font-size: .85rem;
+      color: #a5a5b0;
+      white-space: pre-wrap;
+      line-height: 1.5;
+    }
+
+    /* Bento Grid */
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 1.5rem;
+      margin-top: 1rem;
+    }
+    .bento-card {
+      background: rgba(20,20,30,0.6);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px;
+      padding: 1.5rem;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+    }
+    .bento-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+      border-color: rgba(255,255,255,0.15);
+    }
+    .bento-card::before {
+      content: ''; position: absolute; top: 0; left: 0;
+      width: 100%; height: 3px;
+    }
+    .bento-card.c-purple::before { background: var(--purple); }
+    .bento-card.c-teal::before { background: var(--teal); }
+    .bento-card.c-red::before { background: var(--red); }
+    
+    .bento-card-title {
+      font-size: 1.2rem;
+      font-family: var(--font-head);
+      color: var(--text);
+      margin-bottom: 1rem;
+      display: flex; justify-content: space-between; align-items: flex-start;
+    }
+    .bento-badge {
+      font-size: 0.7rem; font-family: var(--font-mono);
+      padding: 0.2rem 0.5rem; border-radius: 4px;
+      background: rgba(255,255,255,0.05); color: var(--text);
+      display: flex; flex-direction: column; gap: 0.2rem; white-space: nowrap; text-align: right;
+    }
+    .bento-badge span { color: #22c55e; } /* Green for optimal O() */
+    
+    .bento-content h4 {
+      font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted);
+      margin: 1.2rem 0 0.4rem 0; border-bottom: 1px dashed rgba(255,255,255,0.08); padding-bottom: 0.2rem;
+    }
+    .bento-content p { font-size: 0.9rem; line-height: 1.5; color: var(--text2); margin: 0; }
+    
+    /* Code Editor UI */
+    .editor-window {
+      background: #0d0d12;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 8px; overflow: hidden;
+      margin-top: 1.5rem; margin-bottom: 2rem;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+    .editor-header {
+      background: #15151a; border-bottom: 1px solid rgba(255,255,255,0.05);
+      padding: 0.5rem 1rem; display: flex; align-items: center; gap: 0.4rem;
+    }
+    .editor-dot { width: 12px; height: 12px; border-radius: 50%; }
+    .editor-dot.r { background: #ef4444; }
+    .editor-dot.y { background: #facc15; }
+    .editor-dot.g { background: #22c55e; }
+    .editor-title { margin-left:1rem; font-family:var(--font-mono); font-size:0.75rem; color:var(--muted); }
+    .editor-body {
+      padding: 1rem; display: flex;
+      font-family: Consolas, "Fira Code", monospace; font-size: 0.85rem; line-height: 1.6;
+    }
+    .line-numbers { text-align: right; color: rgba(255,255,255,0.2); user-select: none; padding-right: 1rem; border-right: 1px solid rgba(255,255,255,0.05); margin-right: 1rem; display: flex; flex-direction: column; }
+    .code-lines { white-space: pre; color: #a5a5b0; }
+    
+    /* Syntax Highlighting */
+    .kwd { color: #c678dd; } /* pink (function, if, for, return) */
+    .fnc { color: #61afef; } /* blue (func names) */
+    .var { color: #e06c75; } /* red variables */
+    .str { color: #98c379; } /* green string/nums */
+    .cmt { color: #5c6370; font-style: italic; } /* comments */
+    
+    /* Flowchart Flex UI */
+    .flow-pipeline {
+      display: flex; align-items: stretch; justify-content: space-between;
+      gap: .5rem; margin-top: 1rem; margin-bottom: 2.5rem; flex-wrap: wrap;
+    }
+    .flow-box {
+      flex: 1; min-width: 220px;
+      background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 8px; padding: 1.2rem;
+      position: relative; display: flex; flex-direction: column; align-items: flex-start;
+      border-top: 3px solid transparent;
+      transition: background 0.2s, box-shadow 0.2s;
+    }
+    .flow-box:hover {
+      background: rgba(255,255,255,0.05); box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    }
+    .flow-box.purple { border-top-color: var(--purple); }
+    .flow-box.teal { border-top-color: var(--teal); }
+    .flow-box.amber { border-top-color: var(--amber); }
+    .flow-step { font-size: 0.65rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem; font-family: var(--font-mono); }
+    .flow-t { font-size: 1.05rem; color: var(--text); font-weight: 600; margin-bottom: 0.5rem; }
+    .flow-d { font-size: 0.85rem; color: var(--text2); line-height: 1.5; }
+    
+    .flow-arrow {
+      display: flex; align-items: center; justify-content: center;
+      color: rgba(255,255,255,0.2); font-size: 1.5rem; padding: 0.5rem;
+    }
+    @media (max-width: 900px) {
+      .flow-arrow { transform: rotate(90deg); margin: 0 auto; width: 100%; }
+    }
+
+    /* Timeline */
+    .timeline { display: flex; gap: 0; margin: 1.2rem 0; }
+    .tl-step { flex: 1; position: relative; padding: 0.8rem 1rem; text-align: center;
+      background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07);
+      border-right: none; font-size: 0.8rem; color: var(--text2);
+      transition: background 0.2s; }
+    .tl-step:first-child { border-radius: 8px 0 0 8px; }
+    .tl-step:last-child { border-radius: 0 8px 8px 0; border-right: 1px solid rgba(255,255,255,0.07); }
+    .tl-step:hover { background: rgba(255,255,255,0.06); color: var(--text); }
+    .tl-num { font-family: var(--font-mono); font-size: 0.65rem; color: var(--muted); display: block; margin-bottom: 0.3rem; }
+    .tl-step::after { content: '→'; position: absolute; right: -12px; top: 50%; transform: translateY(-50%);
+      color: rgba(255,255,255,0.15); font-size: 0.9rem; z-index: 1; }
+    .tl-step:last-child::after { display: none; }
+
+    /* Team cards */
+    .team-cards { display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 1rem; }
+    .team-card { flex: 1; min-width: 180px; border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px; padding: 1rem; text-align: center;
+      background: rgba(255,255,255,0.02); transition: background 0.2s, transform 0.2s; }
+    .team-card:hover { background: rgba(255,255,255,0.05); transform: translateY(-3px); }
+    .team-avatar { width: 44px; height: 44px; border-radius: 50%; margin: 0 auto 0.6rem auto;
+      display: flex; align-items: center; justify-content: center; font-size: 1.2rem;
+      background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); }
+    .team-name { font-size: 0.9rem; color: var(--text); font-weight: 600; }
+    .team-prn { font-family: var(--font-mono); font-size: 0.7rem; color: var(--muted); margin: 0.2rem 0; }
+    .team-role { font-size: 0.75rem; color: var(--teal); margin-top: 0.3rem; }
+
+    /* Highlight box */
+    .highlight-box { border-left: 3px solid var(--purple); padding: 0.8rem 1.2rem;
+      background: rgba(139,92,246,0.06); border-radius: 0 8px 8px 0; margin: 1rem 0;
+      font-style: italic; font-size: 1rem; color: var(--text); }
+    .scope-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 0.8rem; }
+    .scope-item { background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 8px; padding: 0.8rem 1rem; font-size: 0.85rem; color: var(--text2); }
+    .scope-item b { display: block; color: var(--text); margin-bottom: 0.3rem; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; }
+
+    /* Decision diamond */
+    .decision-wrap { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; margin: 1rem 0; }
+    .decision-diamond { width: 130px; height: 130px; background: rgba(255,255,255,0.04);
+      border: 2px solid rgba(255,255,255,0.15); transform: rotate(45deg); position: relative; border-radius: 8px; }
+    .decision-inner { position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; transform: rotate(-45deg);
+      font-size: 0.75rem; color: var(--text); font-weight: 600; gap: 0.1rem; text-align: center; padding: 4px; }
+    .decision-inner small { font-size: 0.65rem; color: var(--muted); font-weight: 400; }
+    .flow-split { display: flex; gap: 2rem; margin-top: 1rem; flex-wrap: wrap; }
+    .flow-branch { flex: 1; min-width: 240px; }
+    .branch-label { font-size: 0.75rem; font-family: var(--font-mono); color: var(--muted); 
+      text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem; text-align: center;
+      padding: 0.2rem 0.5rem; border: 1px solid rgba(255,255,255,0.08); border-radius: 4px; }
+
+    /* Worked example */
+    .worked-eg { background: #0d0d12; border: 1px solid rgba(255,255,255,0.08); border-radius: 10px;
+      padding: 1.2rem; margin-top: 1rem; }
+    .worked-eg-title { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--teal); margin-bottom: 0.8rem; font-family: var(--font-mono); }
+    .eg-steps { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+    .eg-step { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 6px; padding: 0.5rem 0.8rem; font-size: 0.82rem; }
+    .eg-step b { display: block; font-size: 0.7rem; color: var(--muted); margin-bottom: 0.2rem; font-family:var(--font-mono); font-weight:400; }
+    .eg-step.hit { border-color: var(--teal); background: rgba(20,184,166,0.08); }
+    .eg-arrow { color: rgba(255,255,255,0.2); font-size: 1.1rem; }
+
+    /* Comparison table */
+    .cmp-table { width: 100%; border-collapse: collapse; margin-top: 0.8rem; font-size: 0.82rem; }
+    .cmp-table th { background: rgba(255,255,255,0.05); color: var(--muted); font-weight: 600;
+      padding: 0.6rem 0.8rem; text-align: left; font-family: var(--font-mono); font-size: 0.75rem;
+      text-transform: uppercase; letter-spacing: 0.04em; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .cmp-table td { padding: 0.55rem 0.8rem; border-bottom: 1px solid rgba(255,255,255,0.04);
+      color: var(--text2); vertical-align: top; line-height: 1.4; }
+    .cmp-table tr:hover td { background: rgba(255,255,255,0.02); }
+    .cmp-table th:first-child, .cmp-table td:first-child { color: var(--text); font-weight: 600; width: 140px; }
+    .cmp-ok { color: #22c55e; }
+    .cmp-bad { color: #ef4444; }
+    .cmp-na { color: var(--muted); }
+
+    /* Why not box */
+    .why-not-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px,1fr)); gap: 1rem; margin-top: 1rem; }
+    .why-not { background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 8px; padding: 1rem; }
+    .why-not-q { font-size: 0.8rem; color: var(--amber); font-family: var(--font-mono); margin-bottom: 0.4rem; }
+    .why-not p { font-size: 0.83rem; color: var(--text2); line-height: 1.45; margin: 0; }
+
+    /* Space complexity callout */
+    .space-callout { display: flex; gap: 1rem; margin-top: 0.8rem; align-items: stretch; flex-wrap: wrap; }
+    .space-box { flex: 1; min-width: 160px; text-align: center; padding: 1rem;
+      border-radius: 8px; border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.02); }
+    .space-box .s-label { font-size: 0.7rem; color: var(--muted); text-transform: uppercase;
+      letter-spacing: 0.05em; font-family: var(--font-mono); margin-bottom: 0.4rem; }
+    .space-box .s-val { font-size: 1.1rem; font-family: var(--font-mono); color: var(--text); }
+    .space-box.before .s-val { color: #ef4444; }
+    .space-box.after .s-val { color: #22c55e; }
+    .space-arrow { display: flex; align-items: center; color: rgba(255,255,255,0.2); font-size: 1.5rem; }
+
+    /* BST degenerate ASCII */
+    .ascii-compare { display: flex; gap: 2rem; margin-top: 0.8rem; flex-wrap: wrap; }
+    .ascii-box { flex: 1; min-width: 200px; background: #0d0d12;
+      border: 1px solid rgba(255,255,255,0.07); border-radius: 8px; padding: 1rem;
+      font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; color: #a5a5b0; }
+    .ascii-box-title { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em;
+      margin-bottom: 0.5rem; padding-bottom: 0.3rem; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .ascii-box.bad .ascii-box-title { color: #ef4444; }
+    .ascii-box.good .ascii-box-title { color: #22c55e; }
+    .ascii-box pre { margin: 0; white-space: pre; }
+
+    /* Flowchart shapes */
+    .fc-chart { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; margin-top: 1rem; perspective: 1000px; }
+    .fc-oval { background: rgba(20,184,166,0.1); border: 2px solid var(--teal); border-radius: 40px; padding: 0.6rem 1.6rem; color: var(--teal); font-weight: 600; font-family: var(--font-mono); font-size: 0.8rem; box-shadow: 0 4px 15px rgba(0,0,0,0.2); transition: transform 0.3s ease, box-shadow 0.3s ease; backdrop-filter: blur(4px); }
+    .fc-oval:hover { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(20,184,166,0.3); }
+    .fc-para { background: rgba(139,92,246,0.1); border: 2px solid var(--purple); transform: skewX(-15deg); padding: 0.6rem 1.6rem; color: var(--purple); font-weight: 500; font-size: 0.8rem; margin: 0 1rem; box-shadow: 0 4px 15px rgba(0,0,0,0.2); transition: transform 0.3s ease, box-shadow 0.3s ease; backdrop-filter: blur(4px); }
+    .fc-para:hover { transform: skewX(-15deg) translateY(-3px); box-shadow: 0 8px 25px rgba(139,92,246,0.3); }
+    .fc-rect { background: rgba(255,255,255,0.03); border: 2px solid var(--text); border-radius: 8px; padding: 0.6rem 1.4rem; color: var(--text); font-size: 0.8rem; max-width: 320px; text-align: center; line-height: 1.4; border-top-width: 4px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease; backdrop-filter: blur(4px); }
+    .fc-rect:hover { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(255,255,255,0.15); border-color: var(--border2); }
+    .fc-diamond { position: relative; width: 120px; height: 120px; margin: 10px 0; display: flex; align-items: center; justify-content: center; text-align: center; color: var(--amber); font-weight: 700; padding: 1.5rem; z-index: 1; transition: transform 0.3s ease; }
+    .fc-diamond:hover { transform: translateY(-3px); }
+    .fc-diamond::before { content: ""; position: absolute; width: 84px; height: 84px; top: 50%; left: 50%; margin-top: -42px; margin-left: -42px; background: linear-gradient(135deg, rgba(245,166,35,0.1) 0%, rgba(245,166,35,0.03) 100%); border: 2px solid var(--amber); border-radius: 8px; transform: rotate(45deg); z-index: -1; box-shadow: 0 4px 15px rgba(245,166,35,0.2); transition: box-shadow 0.3s ease; backdrop-filter: blur(4px); }
+    .fc-diamond:hover::before { box-shadow: 0 8px 25px rgba(245,166,35,0.4); }
+    .fc-arrow-v { width: 3px; height: 35px; background: rgba(255,255,255,0.85); position: relative; margin: 4px 0; }
+    .fc-arrow-v::after { content: ""; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%) translateY(50%); border-top: 7px solid rgba(255,255,255,0.85); border-left: 6px solid transparent; border-right: 6px solid transparent; }
+    .fc-arrow-v-small { width: 3px; height: 18px; background: rgba(255,255,255,0.85); position: relative; margin: 2px auto; }
+    .fc-arrow-v-small::after { content: ""; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%) translateY(50%); border-top: 6px solid rgba(255,255,255,0.85); border-left: 5px solid transparent; border-right: 5px solid transparent; }
+    .fc-decision-row { display: flex; width: 100%; justify-content: center; gap: 3rem; margin-top: 2rem; position: relative; }
+    .fc-decision-left, .fc-decision-right { display: flex; flex-direction: column; align-items: center; width: calc(50% - 1.5rem); position: relative; }
+    .fc-dec-label { display: inline-block; position: relative; font-weight: 700; font-size: 0.85rem; background: var(--surface); padding: 3px 10px; z-index: 2; border: 2px solid currentColor; border-radius: 6px; box-shadow: 0 4px 10px rgba(0,0,0,0.3); margin: 0; }
+    .fc-split-center-line { width: 3px; height: 16px; background: rgba(255,255,255,0.85); margin: 0 auto; }
+    .fc-split-h-line { width: calc(50% + 1.5rem + 3px); height: 3px; background: rgba(255,255,255,0.85); margin: 0 auto; align-self: center; }
+    .fc-split-drop { width: 3px; height: 16px; background: rgba(255,255,255,0.85); margin: 0 auto; }
+    .fc-merge-arrow { position: relative; height: 35px; border-bottom: 3px solid rgba(255,255,255,0.85); border-left: 3px solid rgba(255,255,255,0.85); border-right: 3px solid rgba(255,255,255,0.85); border-radius: 0 0 12px 12px; width: calc(50% + 1.5rem); margin: 0 auto; margin-top: 15px; margin-bottom: 20px; }
+    .fc-merge-arrow::before { content:""; position: absolute; bottom: -3px; left: 50%; width: 3px; height: 18px; background: rgba(255,255,255,0.85); transform: translateX(-50%); }
+    .fc-merge-arrow::after { content:""; position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); border-top: 7px solid rgba(255,255,255,0.85); border-left: 6px solid transparent; border-right: 6px solid transparent; }
+    .fc-note { font-size: 0.75rem; color: var(--muted); border: 1px dashed var(--border); padding: 0.5rem 1rem; border-radius: 4px; margin: 10px 0; background: rgba(255,255,255,0.02); }
+    .fc-loop-label { font-size: 0.75rem; color: rgba(255,255,255,0.6); margin-top: 18px; margin-left: 140px; font-family: var(--font-mono); }
+    .fc-start { background: rgba(20,184,166,0.1); border-color: var(--teal); color: var(--teal); }
+    .fc-end { background: rgba(239,68,68,0.1); border-color: var(--red); color: var(--red); }
+    
+    /* Phase details highlighting */
+    .phase-details { margin-top: 2rem; border-top: 1px solid var(--border2); padding-top: 1.5rem; }
+    .phase-block { display: flex; gap: 1rem; margin-bottom: 1.5rem; transition: background 0.3s; padding: 1rem; border-radius: 8px; border: 1px solid transparent; }
+    .phase-block.hl { background: rgba(124, 107, 255, 0.08); border-color: rgba(124, 107, 255, 0.3); }
+    .phase-num { font-family: var(--font-mono); font-size: 1.4rem; color: var(--purple); font-weight: 700; padding-top: 0.2rem; }
+    .phase-text b { display: block; color: var(--text); font-size: 1.05rem; margin-bottom: 0.3rem; font-family: var(--font-head); }
+    .phase-text { color: var(--text2); font-size: 0.9rem; line-height: 1.5; }
   </style>
 </head>
 <body>
@@ -880,7 +1349,15 @@
 <!-- ── Header ────────────────────────────────────────────────────────── -->
 <header>
   <div class="logo-wrap">
-    <div class="logo">AutoMind<span class="logo-cursor"></span></div>
+    <div style="display:flex; align-items:baseline;">
+      <div class="logo">AutoMind<span class="logo-cursor"></span></div>
+      <div class="pres-tabs">
+        <button class="pres-tab" onclick="openPresModal('about')">About</button>
+        <button class="pres-tab" onclick="openPresModal('flowchart')">Flowchart</button>
+        <button class="pres-tab" onclick="openPresModal('algo')">Algorithm & Design</button>
+      </div>
+    </div>
+    
     <div class="logo-sub">
       BUILT WITH: 
       <span class="alg-badge" data-tip="Prefix Trie: A tree data structure used to store a set of strings. It achieves O(L) time complexity for ultra-fast autocomplete lookups, where L is the prefix length.">PREFIX TRIE</span> &middot;
@@ -990,6 +1467,484 @@
   </div>
 </div>
 
+<!-- ── Presentation Modals ─────────────────────────────────────────────── -->
+
+<!-- About Modal -->
+<div class="modal-overlay" id="pres-about-overlay" onclick="handlePresOverlayClick(event, 'about')">
+  <div class="modal pres-modal">
+    <button class="modal-close" onclick="closePresModal('about')">✕</button>
+    <div class="modal-title">About AutoMind</div>
+    <div class="modal-sub">Problem · Scope · Planning · Team</div>
+
+    <div class="pres-content">
+
+      <div class="pres-section">
+        <div class="highlight-box">Typing is broken. Every keystroke on a naive system triggers a full dictionary scan. We fixed it.</div>
+      </div>
+
+      <div class="pres-section">
+        <h2>Problem | Solution | Scope</h2>
+        <div class="scope-grid">
+          <div class="scope-item"><b>Problem</b>Everyday text input systems brute-force scan entire dictionaries for spell correction and prediction — O(N) per keystroke, completely unscalable for large vocabularies.</div>
+          <div class="scope-item"><b>Our Solution</b>Replace naive search with purpose-built data structures that mathematically prune search spaces. Every lookup is bounded by structure, not dictionary size.</div>
+          <div class="scope-item"><b>Why Not Built-ins?</b>Standard library functions and naive string matching scan linearly. No metric pruning, no prefix edges, no self-balancing. We need structures that guarantee complexity bounds.</div>
+          <div class="scope-item"><b>Scope</b>10,000-word corpus · Real-time prefix lookup · Metric-space autocorrect · Self-balancing auth · Live canvas visualizations of all three structures.</div>
+        </div>
+      </div>
+
+      <div class="pres-section">
+        <h2>How We Built It</h2>
+        <p style="font-size:0.82rem;color:var(--muted);margin-bottom:0.6rem">Click any step to read more ↓</p>
+        <div class="timeline">
+          <div class="tl-step" onclick="scrollToPhase('phase-01')" style="cursor:pointer"><span class="tl-num">01</span>Ideation &amp; Research</div>
+          <div class="tl-step" onclick="scrollToPhase('phase-02')" style="cursor:pointer"><span class="tl-num">02</span>Dataset &amp; Corpus</div>
+          <div class="tl-step" onclick="scrollToPhase('phase-03')" style="cursor:pointer"><span class="tl-num">03</span>Core Structures</div>
+          <div class="tl-step" onclick="scrollToPhase('phase-04')" style="cursor:pointer"><span class="tl-num">04</span>Flask API Layer</div>
+          <div class="tl-step" onclick="scrollToPhase('phase-05')" style="cursor:pointer"><span class="tl-num">05</span>Frontend &amp; Canvas</div>
+          <div class="tl-step" onclick="scrollToPhase('phase-06')" style="cursor:pointer"><span class="tl-num">06</span>Pickle Cache &amp; Testing</div>
+        </div>
+
+        <div class="phase-details">
+          <div class="phase-block" id="phase-01">
+            <div class="phase-num">01</div>
+            <div class="phase-text">
+              <b>Ideation &amp; Research</b>
+              Analysed the limitations of linear string search. Studied metric-space data structures (BK-Tree), prefix tree theory, and Red-Black Tree invariants. Defined the project scope: autocomplete, autocorrect, and self-balancing authentication — all implemented from scratch.
+            </div>
+          </div>
+          <div class="phase-block" id="phase-02">
+            <div class="phase-num">02</div>
+            <div class="phase-text">
+              <b>Dataset &amp; Corpus</b>
+              Sourced a real-world English unigram frequency dataset (<code>unigram_freq.csv</code>) of 333,000+ words. Filtered to the top 10,000 for the Trie and top 5,000 for the BK-Tree to balance speed and dictionary breadth.
+            </div>
+          </div>
+          <div class="phase-block" id="phase-03">
+            <div class="phase-num">03</div>
+            <div class="phase-text">
+              <b>Core Structures</b>
+              Implemented <code>TrieNode</code>, <code>BKTree</code>, <code>levenshtein()</code> (2-row DP), and <code>RBTree</code> from scratch in Python. Each structure was unit-tested for correctness of insertions, lookups, and edge cases such as empty inputs and exact-match queries.
+            </div>
+          </div>
+          <div class="phase-block" id="phase-04">
+            <div class="phase-num">04</div>
+            <div class="phase-text">
+              <b>Flask API Layer</b>
+              Built a lightweight REST API using Python Flask. Routes: <code>/api/suggest</code> (Trie), <code>/api/correct</code> (BK-Tree), <code>/api/login</code>, <code>/api/register</code>, <code>/api/delete</code> (RBT). The data structures are instantiated once at startup and held in memory.
+            </div>
+          </div>
+          <div class="phase-block" id="phase-05">
+            <div class="phase-num">05</div>
+            <div class="phase-text">
+              <b>Frontend &amp; Canvas</b>
+              Built the UI in Vanilla HTML/CSS/JS with no external frameworks. HTML5 Canvas renders the Trie traversal path, BK-Tree structure, and Red-Black Tree nodes in real time. Users can drag nodes and hover for details.
+            </div>
+          </div>
+          <div class="phase-block" id="phase-06">
+            <div class="phase-num">06</div>
+            <div class="phase-text">
+              <b>Pickle Cache &amp; Testing</b>
+              Serialized all data structures to <code>cache.pkl</code> using Python's <code>pickle</code> module. On next startup, the pre-built Trie + BK-Tree load instantly from disk, eliminating the 10,000-word rebuild on every server restart.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pres-section">
+        <h2>Team Instinctive</h2>
+        <div class="team-cards">
+          <div class="team-card" onclick="scrollToPhase('member-hrushikesh')" style="cursor:pointer">
+            <div class="team-name">Hrushikesh Jagtap</div>
+            <div class="team-prn">124B1B166</div>
+            <div class="team-role">BK-Tree · Levenshtein · Frontend</div>
+          </div>
+          <div class="team-card" onclick="scrollToPhase('member-trijal')" style="cursor:pointer">
+            <div class="team-name">Trijal Khade</div>
+            <div class="team-prn">124B1B187</div>
+            <div class="team-role">Auth · Red-Black Tree · Framework</div>
+          </div>
+          <div class="team-card" onclick="scrollToPhase('member-ishan')" style="cursor:pointer">
+            <div class="team-name">Ishan Ambhure</div>
+            <div class="team-prn">124B1B338</div>
+            <div class="team-role">Prefix Trie</div>
+          </div>
+        </div>
+        
+        <div class="phase-details" style="margin-top:2rem">
+          <div class="phase-block" id="member-hrushikesh">
+            <div class="phase-num" style="color:var(--teal)">HJ</div>
+            <div class="phase-text">
+              <b>Hrushikesh Jagtap &nbsp;<span style="font-weight:400;font-size:0.8rem;color:var(--muted)">124B1B166</span></b>
+              Developed the <code>BKTree</code> component and optimized Levenshtein search bounds utilizing dynamic programming to hit latency targets. Handled the frontend design, layout, custom scroll integrations, and complex CSS rendering across the app modules.
+            </div>
+          </div>
+          <div class="phase-block" id="member-trijal">
+            <div class="phase-num" style="color:var(--amber)">TK</div>
+            <div class="phase-text">
+              <b>Trijal Khade &nbsp;<span style="font-weight:400;font-size:0.8rem;color:var(--muted)">124B1B187</span></b>
+              Designed and implemented the <code>RBTree</code> data structure from scratch for user authentication, guaranteeing strict O(log N) operations. Built the backend framework and REST API using Python Flask.
+            </div>
+          </div>
+          <div class="phase-block" id="member-ishan">
+            <div class="phase-num" style="color:var(--purple)">IA</div>
+            <div class="phase-text">
+              <b>Ishan Ambhure &nbsp;<span style="font-weight:400;font-size:0.8rem;color:var(--muted)">124B1B338</span></b>
+              Developed the <code>TrieNode</code> component to map out the core dataset logic and implemented depth-first search for rapid prefix autocomplete.
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Flowchart & Pseudocode Modal -->
+<div class="modal-overlay" id="pres-flowchart-overlay" onclick="handlePresOverlayClick(event, 'flowchart')">
+  <div class="modal pres-modal">
+    <button class="modal-close" onclick="closePresModal('flowchart')">✕</button>
+    <div class="modal-title">System Flowchart</div>
+    <div class="modal-sub">Standard CS notation · Start/End · Process · Decision · I/O</div>
+
+    <div class="pres-content">
+      <div class="pres-section">
+        <p style="font-size:0.82rem;color:var(--muted);margin-bottom:1rem">Shapes: <span style="color:var(--teal)">Oval</span> = Start/End &nbsp;·&nbsp; <span style="color:var(--purple)">Parallelogram</span> = Input/Output &nbsp;·&nbsp; <b style="color:var(--text)">Rectangle</b> = Process &nbsp;·&nbsp; <span style="color:var(--amber)">Diamond</span> = Decision</p>
+
+        <!-- ══ SYSTEM FLOWCHART ══ -->
+        <div class="fc-chart">
+
+          <!-- ENTRY -->
+          <div class="fc-oval fc-start">START — App Launch</div>
+          <div class="fc-arrow-v"></div>
+
+          <!-- SYSTEM INIT LANE -->
+          <div style="width:100%;border-left:3px solid rgba(245,166,35,.4);border-radius:8px 0 0 8px;padding:0 0 0 1rem;margin-bottom:0.5rem;">
+            <div style="font-size:0.6rem;text-transform:uppercase;letter-spacing:.1em;color:var(--amber);margin-bottom:0.5rem;font-weight:700;">⚙ System Init</div>
+
+            <div class="fc-para fc-io">Read: unigram_freq.csv corpus</div>
+            <div class="fc-arrow-v"></div>
+
+            <div class="fc-diamond">cache.pkl exists?</div>
+            <div class="fc-split-center-line"></div>
+            <div class="fc-split-h-line"></div>
+            <div class="fc-decision-row" style="margin-top:0;">
+              <div class="fc-decision-left" style="width:calc(50% - 1.5rem);">
+                <div class="fc-split-drop"></div>
+                <div class="fc-dec-label" style="color:#ef4444;margin-bottom:2px;">NO</div>
+                <div class="fc-arrow-v-small"></div>
+                <div class="fc-rect">Build Trie + BK-Tree from corpus</div>
+                <div class="fc-arrow-v-small"></div>
+                <div class="fc-rect">Pickle structures → cache.pkl</div>
+                <div style="width:3px;background:rgba(255,255,255,0.85);flex-grow:1;min-height:20px;margin-top:2px;"></div>
+              </div>
+              <div class="fc-decision-right" style="width:calc(50% - 1.5rem);">
+                <div class="fc-split-drop"></div>
+                <div class="fc-dec-label" style="color:#22c55e;margin-bottom:2px;">YES</div>
+                <div class="fc-arrow-v-small"></div>
+                <div class="fc-rect">Deserialize Trie + BK-Tree from cache</div>
+                <div style="width:3px;background:rgba(255,255,255,0.85);flex-grow:1;min-height:20px;margin-top:2px;"></div>
+              </div>
+            </div>
+            <div class="fc-merge-arrow"></div>
+
+            <div class="fc-rect">Flask server ready — all structures in memory</div>
+          </div>
+
+          <div class="fc-arrow-v"></div>
+
+          <!-- USER INTERACTION LANE -->
+          <div style="width:100%;border-left:3px solid rgba(124,107,255,.5);border-radius:8px 0 0 8px;padding:0 0 0 1rem;margin-bottom:0.5rem;">
+            <div style="font-size:0.6rem;text-transform:uppercase;letter-spacing:.1em;color:var(--purple);margin-bottom:0.5rem;font-weight:700;">👤 User Interaction</div>
+
+            <div class="fc-para fc-io">User opens browser → lands on homepage</div>
+            <div class="fc-arrow-v"></div>
+
+            <div class="fc-diamond">Logged in?</div>
+            <div class="fc-split-center-line"></div>
+            <div class="fc-split-h-line"></div>
+            <div class="fc-decision-row" style="margin-top:0;">
+              <div class="fc-decision-left" style="width:calc(50% - 1.5rem);">
+                <div class="fc-split-drop"></div>
+                <div class="fc-dec-label" style="color:#ef4444;margin-bottom:2px;">NO</div>
+                <div class="fc-arrow-v-small"></div>
+                <div class="fc-rect" style="border-top-color:#ef4444;">Guest mode — features available, auth optional</div>
+                <div style="width:3px;background:rgba(255,255,255,0.85);flex-grow:1;min-height:20px;margin-top:2px;"></div>
+              </div>
+              <div class="fc-decision-right" style="width:calc(50% - 1.5rem);">
+                <div class="fc-split-drop"></div>
+                <div class="fc-dec-label" style="color:#22c55e;margin-bottom:2px;">YES</div>
+                <div class="fc-arrow-v-small"></div>
+                <div class="fc-rect" style="border-top-color:#22c55e;">Session restored via Flask cookie</div>
+                <div style="width:3px;background:rgba(255,255,255,0.85);flex-grow:1;min-height:20px;margin-top:2px;"></div>
+              </div>
+            </div>
+            <div class="fc-merge-arrow"></div>
+
+            <div class="fc-para fc-io">User selects mode (Suggest / Correct) and types a query</div>
+          </div>
+
+          <div class="fc-arrow-v"></div>
+
+          <!-- DS LANE -->
+          <div style="width:100%;border-left:3px solid rgba(0,229,176,.4);border-radius:8px 0 0 8px;padding:0 0 0 1rem;margin-bottom:0.5rem;">
+            <div style="font-size:0.6rem;text-transform:uppercase;letter-spacing:.1em;color:var(--teal);margin-bottom:0.5rem;font-weight:700;">🧠 Data Structure Processing</div>
+
+            <div class="fc-diamond">Mode?</div>
+            <div class="fc-split-center-line"></div>
+            <div class="fc-split-h-line"></div>
+            <div class="fc-decision-row" style="margin-top:0;">
+              <div class="fc-decision-left">
+                <div class="fc-split-drop"></div>
+                <div class="fc-dec-label" style="color:var(--purple);margin-bottom:2px;">SUGGEST</div>
+                <div class="fc-arrow-v-small"></div>
+                <div class="fc-rect" style="border-top-color:var(--purple);">Trie: traverse prefix in O(L)</div>
+                <div class="fc-arrow-v-small"></div>
+                <div class="fc-rect" style="border-top-color:var(--purple);">DFS from prefix node → collect words</div>
+                <div class="fc-arrow-v-small"></div>
+                <div class="fc-rect" style="border-top-color:var(--purple);">Min-Heap → Top-10 by frequency</div>
+                <div style="width:3px;background:rgba(255,255,255,0.85);flex-grow:1;min-height:20px;margin-top:2px;"></div>
+              </div>
+              <div class="fc-decision-right">
+                <div class="fc-split-drop"></div>
+                <div class="fc-dec-label" style="color:var(--teal);margin-bottom:2px;">CORRECT</div>
+                <div class="fc-arrow-v-small"></div>
+                <div class="fc-rect" style="border-top-color:var(--teal);">BK-Tree: Levenshtein dist at root</div>
+                <div class="fc-arrow-v-small"></div>
+                <div class="fc-diamond" style="font-size:0.68rem">dist ≤ tolerance?</div>
+                <div class="fc-arrow-v-small"></div>
+                <div class="fc-rect" style="border-top-color:var(--teal);">Prune branches via triangle inequality</div>
+                <div class="fc-arrow-v-small"></div>
+                <div class="fc-rect" style="border-top-color:var(--teal);">Sort by distance · break ties by frequency</div>
+                <div style="width:3px;background:rgba(255,255,255,0.85);flex-grow:1;min-height:20px;margin-top:2px;"></div>
+              </div>
+            </div>
+            <div class="fc-merge-arrow"></div>
+
+            <div class="fc-para fc-io">Output: Ranked suggestions rendered in UI + visualizations updated</div>
+          </div>
+
+          <div class="fc-arrow-v"></div>
+
+          <!-- FEEDBACK LOOP DECISION -->
+          <div class="fc-diamond">User types more / refines query?</div>
+          <div style="position:relative;width:100%;display:flex;flex-direction:column;align-items:center;">
+            <div style="position:absolute;left:50%;top:-55px;margin-left:65px;display:flex;align-items:center;gap:6px;">
+              <div style="width:25px;height:3px;background:rgba(255,255,255,0.85);"></div>
+              <span class="fc-dec-label" style="color:#22c55e;">YES</span>
+              <div style="width:15px;height:3px;background:rgba(255,255,255,0.85);"></div>
+              <span style="color:var(--muted);font-size:0.72rem;font-family:var(--font-mono);">↺ back to User Interaction</span>
+            </div>
+            <div style="position:relative;display:flex;flex-direction:column;align-items:center;">
+              <div class="fc-arrow-v" style="height:48px;"></div>
+              <div class="fc-dec-label" style="color:#ef4444;position:absolute;top:12px;">NO</div>
+            </div>
+          </div>
+
+          <!-- END -->
+          <div class="fc-oval fc-end">END — Session persists for next visit</div>
+        </div>
+
+        <!-- ══ RBT AUTH FLOWCHART ══ -->
+        <h2 style="color:var(--text);font-family:var(--font-head);text-align:center;padding-top:3rem;margin-top:3rem;border-top:1px solid var(--border2);">Red-Black Tree: Authentication Flow</h2>
+        <div class="fc-chart" style="margin-top:1.5rem;">
+
+          <!-- ENTRY -->
+          <div class="fc-oval fc-start">AUTH INITIATED</div>
+          <div class="fc-arrow-v"></div>
+
+          <!-- New user or existing? -->
+          <div class="fc-diamond">New user?</div>
+          <div class="fc-split-center-line"></div>
+          <div class="fc-split-h-line"></div>
+          <div class="fc-decision-row" style="margin-top:0;">
+
+            <!-- LEFT: REGISTER -->
+            <div class="fc-decision-left" style="width:calc(50% - 1.5rem);">
+              <div class="fc-split-drop"></div>
+              <div class="fc-dec-label" style="color:var(--amber);margin-bottom:2px;">YES — Register</div>
+              <div class="fc-arrow-v-small"></div>
+              <div class="fc-para fc-io" style="font-size:0.75rem;">Input: username + password</div>
+              <div class="fc-arrow-v-small"></div>
+              <div class="fc-rect">Validate: len(user)≥3, len(pass)≥6</div>
+              <div class="fc-arrow-v-small"></div>
+              <div class="fc-diamond" style="font-size:0.7rem;width:110px;height:110px;">Username<br>unique?</div>
+              <div class="fc-arrow-v-small"></div>
+              <div class="fc-rect" style="border-top-color:var(--amber);">Hash password (SHA-256)</div>
+              <div class="fc-arrow-v-small"></div>
+              <div class="fc-rect" style="border-top-color:var(--amber);">RBT.insert(user, hash)<br><span style="font-size:0.65rem;color:var(--muted);">O(log N) + rebalance</span></div>
+              <div class="fc-arrow-v-small"></div>
+              <div class="fc-rect" style="border-top-color:var(--amber);">Persist tree → users.json</div>
+              <div style="width:3px;background:rgba(255,255,255,0.85);flex-grow:1;min-height:20px;margin-top:2px;"></div>
+            </div>
+
+            <!-- RIGHT: LOGIN -->
+            <div class="fc-decision-right" style="width:calc(50% - 1.5rem);">
+              <div class="fc-split-drop"></div>
+              <div class="fc-dec-label" style="color:var(--purple);margin-bottom:2px;">NO — Login</div>
+              <div class="fc-arrow-v-small"></div>
+              <div class="fc-para fc-io" style="font-size:0.75rem;">Input: username + password</div>
+              <div class="fc-arrow-v-small"></div>
+              <div class="fc-rect">Set node = RBT Root</div>
+              <div class="fc-arrow-v-small"></div>
+
+              <!-- Search loop badge -->
+              <div style="display:flex;align-items:center;gap:6px;justify-content:center;margin-bottom:4px;">
+                <div style="background:rgba(124,107,255,.15);border:1px solid rgba(124,107,255,.3);border-radius:20px;padding:0.2rem 0.7rem;font-size:0.6rem;color:var(--purple);letter-spacing:.06em;font-weight:700;">⟳ SEARCH LOOP — O(log N)</div>
+              </div>
+
+              <div class="fc-diamond" style="font-size:0.72rem;">node == NULL?</div>
+              <div style="position:relative;width:100%;display:flex;flex-direction:column;align-items:center;">
+                <div style="position:absolute;right:50%;top:-45px;margin-right:45px;display:flex;align-items:center;">
+                  <div class="fc-oval fc-end" style="padding:0.3rem 0.6rem;font-size:0.62rem;min-width:auto;margin:0;">FAILED<br><span style="font-weight:400;text-transform:none;font-size:0.55rem;">(Not Found)</span></div>
+                  <div style="width:15px;height:3px;background:rgba(255,255,255,0.85);"></div>
+                  <span class="fc-dec-label" style="color:#22c55e;margin:0 4px;font-size:0.65rem;">YES</span>
+                  <div style="width:20px;height:3px;background:rgba(255,255,255,0.85);"></div>
+                </div>
+                <div style="position:relative;display:flex;flex-direction:column;align-items:center;">
+                  <div class="fc-arrow-v" style="height:35px;"></div>
+                  <div class="fc-dec-label" style="color:#ef4444;position:absolute;top:8px;font-size:0.65rem;">NO</div>
+                </div>
+              </div>
+
+              <div class="fc-diamond" style="font-size:0.68rem;width:110px;height:110px;">Username<br>match?</div>
+              <div class="fc-split-center-line" style="height:14px;"></div>
+              <div style="display:flex;justify-content:space-between;width:100%;gap:0.5rem;">
+                <div style="display:flex;flex-direction:column;align-items:center;flex:1;">
+                  <div class="fc-dec-label" style="color:#22c55e;font-size:0.65rem;margin-bottom:3px;">YES</div>
+                  <div class="fc-diamond" style="font-size:0.65rem;width:90px;height:90px;">Password<br>valid?</div>
+                  <div class="fc-arrow-v-small"></div>
+                  <div class="fc-oval fc-start" style="padding:0.3rem 0.7rem;font-size:0.65rem;">LOGIN SUCCESS</div>
+                </div>
+                <div style="display:flex;flex-direction:column;align-items:center;flex:1;">
+                  <div class="fc-dec-label" style="color:#ef4444;font-size:0.65rem;margin-bottom:3px;">NO</div>
+                  <div class="fc-rect" style="font-size:0.7rem;padding:0.4rem 0.6rem;text-align:left;">
+                    target &lt; node?<br>
+                    <span style="color:#22c55e;font-size:0.65rem;">→ go left</span><br>
+                    <span style="color:#ef4444;font-size:0.65rem;">→ go right</span>
+                  </div>
+                  <div class="fc-arrow-v-small"></div>
+                  <div class="fc-loop-label" style="font-size:0.65rem;">↺ repeat loop</div>
+                </div>
+              </div>
+
+              <div style="width:3px;background:rgba(255,255,255,0.85);flex-grow:1;min-height:20px;margin-top:2px;"></div>
+            </div>
+
+          </div>
+          <div class="fc-merge-arrow"></div>
+
+          <!-- Post-auth -->
+          <div class="fc-rect">Grant Flask session cookie (server-side)</div>
+          <div class="fc-arrow-v"></div>
+          <div class="fc-para fc-io">Response: username + RBT traversal path (for animation)</div>
+          <div class="fc-arrow-v"></div>
+          <div class="fc-oval fc-end">AUTH COMPLETE</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Algorithm & Design Modal -->
+<div class="modal-overlay" id="pres-algo-overlay" onclick="handlePresOverlayClick(event, 'algo')">
+  <div class="modal pres-modal">
+    <button class="modal-close" onclick="closePresModal('algo')">✕</button>
+    <div class="modal-title">Algorithm &amp; Module Theory</div>
+    <div class="modal-sub">Complexity proofs · Naive comparisons · Space analysis · Design justifications</div>
+
+    <div class="pres-content">
+
+      <div class="pres-section">
+        <h2>Full Complexity Comparison</h2>
+        <table class="cmp-table">
+          <thead>
+            <tr>
+              <th>Metric</th>
+              <th style="color:var(--purple)">Prefix Trie</th>
+              <th style="color:var(--teal)">BK-Tree</th>
+              <th style="color:#ef4444">Red-Black Tree</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Search Time</td><td class="cmp-ok">O(L)</td><td class="cmp-ok">~O(log N)</td><td class="cmp-ok">O(log N)</td></tr>
+            <tr><td>Insert Time</td><td class="cmp-ok">O(L)</td><td>O(L² · log N)</td><td class="cmp-ok">O(log N)</td></tr>
+            <tr><td>Space</td><td>O(N · L)</td><td class="cmp-ok">O(N)</td><td class="cmp-ok">O(N)</td></tr>
+            <tr><td>Naive Alternative</td><td class="cmp-bad">Array scan O(N·L)</td><td class="cmp-bad">Linear scan O(N·L²)</td><td class="cmp-bad">Plain BST — O(N) worst</td></tr>
+            <tr><td>Handles Misspelling</td><td class="cmp-bad">✗ No</td><td class="cmp-ok">✓ Yes</td><td class="cmp-na">N/A</td></tr>
+            <tr><td>Handles Prefix</td><td class="cmp-ok">✓ Yes</td><td class="cmp-bad">✗ No</td><td class="cmp-na">N/A</td></tr>
+            <tr><td>Self-Balancing</td><td class="cmp-na">N/A</td><td class="cmp-na">N/A</td><td class="cmp-ok">✓ Guaranteed</td></tr>
+            <tr><td>Use Case</td><td>Autocomplete</td><td>Autocorrect</td><td>User Auth Index</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pres-section">
+        <h2>Space Optimisation: Levenshtein DP</h2>
+        <p>The standard Levenshtein algorithm builds a full M×N matrix. We use a 2-row rolling array — critical when this function is called hundreds of times per BK-Tree query.</p>
+        <div class="space-callout">
+          <div class="space-box before"><div class="s-label">Standard DP</div><div class="s-val">O(M × N)</div></div>
+          <div class="space-arrow">→</div>
+          <div class="space-box after"><div class="s-label">Our 2-Row DP</div><div class="s-val">O(M)</div></div>
+          <div class="space-box" style="flex:2;text-align:left"><div class="s-label">Why it matters</div><div class="s-val" style="font-size:0.82rem;color:var(--text2);margin-top:0.2rem">BK-Tree traversal calls levenshtein() hundreds of times per query. O(M×N) space per call would overwhelm memory. Our 2-row approach reuses the same two arrays throughout the search.</div></div>
+        </div>
+      </div>
+
+      <div class="pres-section">
+        <h2>Why Red-Black Tree? — The BST Failure Case</h2>
+        <p>A plain Binary Search Tree degenerates into a linked list on sorted insertions — giving O(N) search. The RBT enforces coloring rules that strictly bound height to 2·log(N+1).</p>
+        <div class="ascii-compare">
+          <div class="ascii-box bad">
+            <div class="ascii-box-title">Unbalanced BST — sorted insert: a,b,c,d,e</div>
+            <pre>a
+ └─ b
+     └─ c
+         └─ d
+             └─ e
+Height = N → O(N) search</pre>
+          </div>
+          <div class="ascii-box good">
+            <div class="ascii-box-title">Red-Black Tree — same data</div>
+            <pre>      c (B)
+     / \
+   b(R)  d(B)
+   /       \
+  a(B)     e(R)
+Height ≤ 2·log(N+1)</pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="pres-section">
+        <h2>Why NOT These Alternatives?</h2>
+        <div class="why-not-grid">
+          <div class="why-not">
+            <div class="why-not-q">Why not HashMap for auth?</div>
+            <p>Hash maps give O(1) average lookup but no ordering, no guaranteed worst-case, and no self-balancing. Deletion and in-order traversal are unstructured. RBT gives ordered O(log N) for all operations.</p>
+          </div>
+          <div class="why-not">
+            <div class="why-not-q">Why not Dijkstra for autocorrect?</div>
+            <p>Dijkstra finds shortest paths in a weighted graph — it models movement costs between nodes, not string similarity. Autocorrect needs <em>edit distance</em> between words, not graph traversal. Dijkstra has no concept of Levenshtein proximity and would require an O(N²) edge-set just to represent the dictionary.</p>
+          </div>
+          <div class="why-not">
+            <div class="why-not-q">Why not a B-Tree instead of RBT?</div>
+            <p>B-Trees are page-optimised for disk I/O — they fan out wide to minimise disk reads. Our auth store lives entirely in RAM, so disk-page optimisation is irrelevant. RBT is leaner in memory (binary branching), self-balancing in O(log N), and simpler to implement for an in-memory key-value index.</p>
+          </div>
+          <div class="why-not">
+            <div class="why-not-q">Why DFS and not BFS for suggestions?</div>
+            <p>BFS explores nodes level-by-level, yielding individual characters at each depth — not usable words. DFS traverses full root-to-leaf paths, naturally constructing complete words at each terminal node.</p>
+          </div>
+          <div class="why-not">
+            <div class="why-not-q">Why not SQL LIKE for prefix search?</div>
+            <p>SQL <code>LIKE 'pre%'</code> performs a full table scan unless a B-Tree index exists. Even then, database I/O overhead is present. An in-memory Trie has zero I/O cost and strict O(L) lookup.</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+
 <!-- ── Main ──────────────────────────────────────────────────────────── -->
 <main>
 
@@ -1001,14 +1956,27 @@
     </div>
 
     <div class="search-row">
-      <input
-        id="search-input"
-        type="text"
-        placeholder="Start typing…"
-        autocomplete="off"
-        spellcheck="false"
-      />
+      <div id="search-box-wrap">
+        <input
+          id="search-input"
+          type="text"
+          placeholder="Start typing…"
+          autocomplete="off"
+          spellcheck="false"
+          style="width: 100%; padding-right: 2.5rem;"
+        />
+        <button id="clear-btn" onclick="clearInput()" title="Clear">✕</button>
+      </div>
       <button class="action-btn btn-purple" id="action-btn" onclick="handleAction()">Search</button>
+    </div>
+
+    <!-- History -->
+    <div id="history-panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+        <div class="history-label" style="margin-bottom:0;">Recent searches</div>
+        <button onclick="clearHistory()" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:0.75rem;padding:0;transition:color 0.2s;" onmouseover="this.style.color='var(--red)'" onmouseout="this.style.color='var(--muted)'">Clear All</button>
+      </div>
+      <div class="history-list" id="history-list"></div>
     </div>
 
     <!-- Suggestions -->
@@ -1021,10 +1989,22 @@
   <!-- Visualisation Panel -->
   <div class="viz-panel">
     <div class="tab-bar">
-      <button class="tab-btn active" onclick="switchTab('trie')" id="tab-trie"><span class="tab-dot" style="background:var(--purple)"></span>Trie Path</button>
-      <button class="tab-btn"        onclick="switchTab('dp')"   id="tab-dp"><span class="tab-dot" style="background:var(--teal)"></span>DP Table</button>
-      <button class="tab-btn"        onclick="switchTab('bk')"   id="tab-bk"><span class="tab-dot" style="background:var(--red)"></span>BK-Tree</button>
-      <button class="tab-btn"        onclick="switchTab('graph')" id="tab-graph"><span class="tab-dot" style="background:var(--amber)"></span>Letter Graph</button>
+      <button class="tab-btn active" onclick="switchTab('trie')" id="tab-trie">
+        <span class="tab-dot" style="background:var(--purple)"></span>Trie Path
+        <span class="hiw-tooltip">🌳 <b>Trie</b> — A prefix tree that stores all words character by character. Each keystroke narrows the subtree, giving O(k) autocomplete where k is prefix length.</span>
+      </button>
+      <button class="tab-btn" onclick="switchTab('dp')" id="tab-dp">
+        <span class="tab-dot" style="background:var(--teal)"></span>DP Table
+        <span class="hiw-tooltip">📐 <b>Levenshtein DP</b> — A dynamic programming grid computing the minimum edits (insert/delete/replace) to transform one word into another. Each cell builds on its neighbors.</span>
+      </button>
+      <button class="tab-btn" onclick="switchTab('bk')" id="tab-bk">
+        <span class="tab-dot" style="background:var(--red)"></span>BK-Tree
+        <span class="hiw-tooltip">🔍 <b>BK-Tree</b> — A metric tree that prunes entire branches using the triangle inequality of edit distance. Avoids comparing against every word in the corpus.</span>
+      </button>
+      <button class="tab-btn" onclick="switchTab('graph')" id="tab-graph">
+        <span class="tab-dot" style="background:var(--amber)"></span>Letter Graph
+        <span class="hiw-tooltip">🔗 <b>Letter Co-occurrence Graph</b> — Nodes are letters; edges weighted by how often letter pairs appear consecutively in the corpus. Reveals language patterns.</span>
+      </button>
     </div>
 
     <!-- Trie -->
@@ -1116,25 +2096,165 @@ let mode        = 'suggest';   // 'suggest' | 'correct'
 let graphData   = null;
 let graphBuilt  = false;
 let acTimer     = null;        // debounce for autocomplete
+let sugFocusIdx = -1;          // keyboard nav index
 
 const input     = document.getElementById('search-input');
 const actionBtn = document.getElementById('action-btn');
+
+/* ── Skeleton loader ── */
+function showSkeleton() {
+  const cont  = document.getElementById('suggestions-container');
+  const list  = document.getElementById('suggestion-list');
+  const label = document.getElementById('sug-label');
+  label.textContent = 'Loading…';
+  list.innerHTML = `<div class="skeleton-list">
+    ${[1,2,3,4].map(() => '<div class="skeleton-item"></div>').join('')}
+  </div>`;
+  cont.style.display = 'block';
+}
+function hideSkeleton() {
+  // list will be replaced by actual content; nothing to do
+}
+
+/* ── Empty state ── */
+function renderEmptyState(message) {
+  return `<li><div class="empty-state">
+    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+      <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      <line x1="11" y1="8" x2="11" y2="11"/><line x1="11" y1="14" x2="11.01" y2="14"/>
+    </svg>
+    <p>${message}</p>
+  </div></li>`;
+}
+
+/* ── Clear input ── */
+function clearInput() {
+  input.value = '';
+  document.getElementById('clear-btn').style.display = 'none';
+  clearSuggestions();
+  input.focus();
+  sugFocusIdx = -1;
+}
+
+function clearHistory() {
+  searchHistory = [];
+  localStorage.removeItem('p360_searchHistory');
+  renderHistory();
+}
+
+/* ── Keyboard navigation ── */
+function handleSuggestionKeydown(e) {
+  const list  = document.getElementById('suggestion-list');
+  const items = list.querySelectorAll('.suggestion-item');
+  if (!items.length) {
+    if (e.key === 'Enter') handleAction();
+    return;
+  }
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    sugFocusIdx = Math.min(sugFocusIdx + 1, items.length - 1);
+    updateSugFocus(items);
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    sugFocusIdx = Math.max(sugFocusIdx - 1, 0);
+    updateSugFocus(items);
+  } else if (e.key === 'Enter') {
+    if (sugFocusIdx >= 0 && items[sugFocusIdx]) {
+      items[sugFocusIdx].click();
+      sugFocusIdx = -1;
+    } else {
+      handleAction();
+    }
+  } else if (e.key === 'Escape') {
+    clearSuggestions();
+    sugFocusIdx = -1;
+  }
+}
+function updateSugFocus(items) {
+  items.forEach((el, i) => {
+    el.style.outline = i === sugFocusIdx
+      ? '2px solid rgba(124,107,255,.6)' : '';
+    el.style.background = i === sugFocusIdx
+      ? 'rgba(124,107,255,.08)' : '';
+  });
+  if (items[sugFocusIdx]) items[sugFocusIdx].scrollIntoView({ block:'nearest' });
+}
+
+/* ── Search History ── */
+const MAX_HISTORY = 5;
+let searchHistory = JSON.parse(localStorage.getItem('automind_history') || '[]');
+
+function addToHistory(query, modeType) {
+  // Remove duplicate
+  searchHistory = searchHistory.filter(h => !(h.query === query && h.mode === modeType));
+  searchHistory.unshift({ query, mode: modeType, ts: Date.now() });
+  if (searchHistory.length > MAX_HISTORY) searchHistory.pop();
+  localStorage.setItem('automind_history', JSON.stringify(searchHistory));
+  renderHistory();
+}
+
+function renderHistory() {
+  const panel = document.getElementById('history-panel');
+  const list  = document.getElementById('history-list');
+  if (!searchHistory.length) { panel.style.display = 'none'; return; }
+  panel.style.display = 'block';
+  list.innerHTML = searchHistory.map((h, i) => `
+    <div class="history-item" onclick="loadFromHistory(${i})">
+      <span class="hi-query">${h.query}</span>
+      <span class="hi-mode${h.mode === 'correct' ? ' correct' : ''}">${h.mode}</span>
+    </div>`).join('');
+}
+
+function loadFromHistory(idx) {
+  const h = searchHistory[idx];
+  if (!h) return;
+  input.value = h.query;
+  document.getElementById('clear-btn').style.display = 'block';
+  if (h.mode !== mode) setMode(h.mode);
+  handleAction();
+}
+
+// Render history on load
+renderHistory();
 
 /* ── Init ── */
 window.addEventListener('DOMContentLoaded', () => {
   loadHeaderStats();
   initTrieGraph();
   checkSession();
-  input.addEventListener('input', onInput);
-  input.addEventListener('keydown', e => {
-    if (e.key === 'Enter') handleAction();
+  
+  // Close pres modals on escape
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      closePresModal('about');
+      closePresModal('flowchart');
+      closePresModal('algo');
+      closeLoginModal();
+      clearSuggestions();
+    }
   });
+  input.addEventListener('input', onInput);
+  input.addEventListener('input', () => {
+    document.getElementById('clear-btn').style.display = input.value ? 'block' : 'none';
+  });
+  input.addEventListener('keydown', handleSuggestionKeydown);
   // Allow Enter key in auth inputs
   document.getElementById('auth-pass-login').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
   document.getElementById('auth-user-login').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
   document.getElementById('auth-pass-reg').addEventListener('keydown',   e => { if(e.key==='Enter') doRegister(); });
   document.getElementById('auth-user-reg').addEventListener('keydown',   e => { if(e.key==='Enter') doRegister(); });
 });
+
+/* ── Presentation Modals ── */
+function openPresModal(id) {
+  document.getElementById('pres-' + id + '-overlay').classList.add('open');
+}
+function closePresModal(id) {
+  document.getElementById('pres-' + id + '-overlay').classList.remove('open');
+}
+function handlePresOverlayClick(e, id) {
+  if (e.target.id === 'pres-' + id + '-overlay') closePresModal(id);
+}
 
 /* ── Mode Toggle ── */
 function setMode(m) {
@@ -1152,6 +2272,27 @@ function setMode(m) {
   clearSuggestions();
 }
 
+/* ── Sentence helpers ── */
+// Returns { before, word, after } split at the cursor position
+function getSentenceContext() {
+  const full   = input.value;
+  const cursor = input.selectionStart ?? full.length;
+  const before = full.slice(0, cursor);
+  const after  = full.slice(cursor);
+  // Walk back to find word start
+  const wordStart = before.search(/(\S+)$/);
+  const wordBefore = wordStart === -1 ? '' : before.slice(wordStart);
+  // Walk forward to find word end
+  const wordEndMatch = after.match(/^(\S*)/);
+  const wordAfter = wordEndMatch ? wordEndMatch[1] : '';
+  return {
+    prefix  : before.slice(0, wordStart === -1 ? before.length : wordStart), // text before current word
+    word    : wordBefore + wordAfter,                                          // current word
+    suffix  : after.slice(wordAfter.length),                                   // text after current word
+    isSentence: full.trim().includes(' '),                                     // true when >1 word
+  };
+}
+
 function onInput() {
   if (mode === 'suggest') {
     clearTimeout(acTimer);
@@ -1164,40 +2305,130 @@ function handleAction() {
   else doAutocorrect();
 }
 
-/* ── Autocomplete ── */
+/* ── Autocomplete (sentence-aware) ── */
 async function doAutocomplete() {
-  const prefix = input.value.trim();
+  const full = input.value;
+  if (!full.trim()) { clearSuggestions(); return; }
+
+  const ctx = getSentenceContext();
+  const prefix = ctx.word;
   if (!prefix) { clearSuggestions(); return; }
 
+  showSkeleton();
   input.classList.add('loading');
-  const res  = await post('/autocomplete', { prefix, k: 10 });
+  const res = await post('/autocomplete', { prefix, k: 10 });
   input.classList.remove('loading');
-  if (!res)   return;
+  if (!res) return;
 
+  input._sentenceCtx = ctx;
+  sugFocusIdx = -1;
+
+  addToHistory(full.trim(), 'suggest');
   renderSuggestions(res.suggestions, 'suggest', prefix);
   renderTriePath(res.path, prefix);
   updateStats(res.stats, 'suggest');
 
-  // Sync the interactive Trie graph if it's visible / initialised
   if (gInit) syncGraphToPath(prefix);
 }
 
-/* ── Autocorrect ── */
+/* ── Autocorrect (sentence-aware) ── */
 async function doAutocorrect() {
-  const word = input.value.trim();
-  if (!word) { clearSuggestions(); return; }
+  const full = input.value.trim();
+  if (!full) { clearSuggestions(); return; }
 
+  const words = full.split(/\s+/);
+
+  // Single-word path — unchanged original behaviour
+  if (words.length === 1) {
+    showSkeleton();
+    input.classList.add('loading');
+    const res = await post('/autocorrect', { word: words[0], k: 10, max_dist: 2 });
+    input.classList.remove('loading');
+    if (!res) return;
+
+    input._sentenceCorrections = null;
+    input._sentenceWords       = null;
+    input._sentenceResults     = null;
+    sugFocusIdx = -1;
+
+    addToHistory(words[0], 'correct');
+    renderSuggestions(res.suggestions, 'correct', words[0]);
+    renderDPTable(res.dp_table, res.dp_rows, res.dp_cols);
+    renderBKTree(res.checked, res.pruned);
+    updateStats(res.stats, 'correct');
+    switchTab('dp');
+    return;
+  }
+
+  // --- Sentence mode ---
   input.classList.add('loading');
-  const res = await post('/autocorrect', { word, k: 10, max_dist: 2 });
+
+  // Step 1: check which words actually exist in the Trie (skip real words)
+  const existsResults = await Promise.all(
+    words.map(w => post('/word-exists', { word: w }))
+  );
+  const unknownIndices = words
+    .map((w, i) => ({ w, i }))
+    .filter(({ i }) => !existsResults[i]?.exists);
+
+  // Step 2: only run BK-tree correction on unknown words
+  const correctionRequests = unknownIndices.map(({ w }) =>
+    post('/autocorrect', { word: w, k: 5, max_dist: 2 })
+  );
+  const correctionResults = await Promise.all(correctionRequests);
   input.classList.remove('loading');
-  if (!res)  return;
 
-  renderSuggestions(res.suggestions, 'correct', word);
-  renderDPTable(res.dp_table, res.dp_rows, res.dp_cols);
-  renderBKTree(res.checked, res.pruned);
-  updateStats(res.stats, 'correct');
+  // Step 3: build per-index corrections map, cache full results
+  const corrections    = {};  // idx -> suggestions[]
+  const cachedResults  = {};  // idx -> full API response (for BK-tree on click)
 
-  // Switch tabs to show the relevant visualisations
+  unknownIndices.forEach(({ i }, j) => {
+    const res = correctionResults[j];
+    if (!res || !res.suggestions || res.suggestions.length === 0) return;
+    const top = res.suggestions[0];
+    // Only flag if top suggestion is a different word (genuine misspelling)
+    if (top.word.toLowerCase() !== words[i].toLowerCase() || top.distance > 0) {
+      corrections[i]   = res.suggestions;
+      cachedResults[i] = res;
+    }
+  });
+
+  input._sentenceWords   = words;
+  input._sentenceCorrections = corrections;
+  input._sentenceResults = cachedResults;  // cache for BK-tree preview on click
+
+  // Build flat suggestion list
+  const allSuggestions = [];
+  Object.entries(corrections).forEach(([idx, sugs]) => {
+    sugs.slice(0, 3).forEach(s => {
+      allSuggestions.push({
+        ...s,
+        _wordIdx     : parseInt(idx),
+        _originalWord: words[parseInt(idx)],
+      });
+    });
+  });
+
+  if (allSuggestions.length === 0) {
+    const cont  = document.getElementById('suggestions-container');
+    const list  = document.getElementById('suggestion-list');
+    const label = document.getElementById('sug-label');
+    label.textContent = `All ${words.length} words look correct ✓`;
+    list.innerHTML = '<li class="no-results" style="color:var(--accent-green,#22c55e)">No corrections needed</li>';
+    cont.style.display = 'block';
+    return;
+  }
+
+  renderSentenceCorrections(allSuggestions, words, corrections);
+
+  // Auto-show BK-tree for the first flagged word
+  const firstIdx = parseInt(Object.keys(corrections)[0]);
+  if (cachedResults[firstIdx]) {
+    const r = cachedResults[firstIdx];
+    renderDPTable(r.dp_table, r.dp_rows, r.dp_cols);
+    renderBKTree(r.checked, r.pruned);
+    updateStats(r.stats, 'correct');
+  }
   switchTab('dp');
 }
 
@@ -1209,10 +2440,13 @@ function renderSuggestions(items, modeType, query) {
 
   if (!items || items.length === 0) {
     cont.style.display = 'block';
-    list.innerHTML = '<li class="no-results">No results found.</li>';
-    label.textContent = 'Suggestions';
+    list.innerHTML = renderEmptyState(
+      modeType === 'suggest' ? `No words found starting with "${query}"` : `No corrections found for "${query}"`
+    );
+    label.textContent = 'No results';
     return;
   }
+  sugFocusIdx = -1;
 
   label.textContent = modeType === 'suggest'
     ? `${items.length} suggestions for "${query}"`
@@ -1242,9 +2476,80 @@ function renderSuggestions(items, modeType, query) {
   cont.style.display = 'block';
 }
 
-function selectWord(word) {
+/* ── Select a suggestion (sentence-aware) ── */
+function selectWord(word, wordIdx) {
+  // Sentence autocorrect: replace specific word + update BK-tree viz
+  if (wordIdx !== undefined && input._sentenceWords) {
+    const words = [...input._sentenceWords];
+    words[wordIdx] = word;
+    input.value = words.join(' ');
+
+    // Show BK-tree for this specific word if we cached the result
+    const cached = input._sentenceResults?.[wordIdx];
+    if (cached) {
+      renderDPTable(cached.dp_table, cached.dp_rows, cached.dp_cols);
+      renderBKTree(cached.checked, cached.pruned);
+      updateStats(cached.stats, 'correct');
+      switchTab('dp');
+    }
+
+    input._sentenceWords       = null;
+    input._sentenceCorrections = null;
+    input._sentenceResults     = null;
+    clearSuggestions();
+    return;
+  }
+
+  // Autocomplete in sentence mode: splice word back into full sentence
+  const ctx = input._sentenceCtx;
+  if (ctx && ctx.isSentence) {
+    input.value = ctx.prefix + word + ctx.suffix;
+    const newCursor = ctx.prefix.length + word.length;
+    input.setSelectionRange(newCursor, newCursor);
+    input._sentenceCtx = null;
+    clearSuggestions();
+    return;
+  }
+
+  // Single-word fallback — original behaviour
   input.value = word;
   clearSuggestions();
+}
+
+/* ── Preview BK-tree on hover (sentence mode) ── */
+function previewBKTree(wordIdx) {
+  const cached = input._sentenceResults?.[wordIdx];
+  if (!cached) return;
+  renderDPTable(cached.dp_table, cached.dp_rows, cached.dp_cols);
+  renderBKTree(cached.checked, cached.pruned);
+  updateStats(cached.stats, 'correct');
+}
+
+/* ── Render per-word corrections for a sentence ── */
+function renderSentenceCorrections(allSuggestions, words, corrections) {
+  const cont  = document.getElementById('suggestions-container');
+  const list  = document.getElementById('suggestion-list');
+  const label = document.getElementById('sug-label');
+
+  const flaggedCount = Object.keys(corrections).length;
+  label.textContent = `${flaggedCount} word${flaggedCount > 1 ? 's' : ''} may be misspelled`;
+
+  list.innerHTML = allSuggestions.map((item, i) => {
+    const rank    = `<span class="sug-rank">#${i + 1}</span>`;
+    const topCls  = i === 0 ? ' top-pick' : '';
+    const pct     = 60;
+    const context = `<span style="opacity:0.55;font-size:0.72rem;"> (was: ${item._originalWord})</span>`;
+    return `
+      <li class="suggestion-item${topCls}" style="animation-delay:${i * 25}ms"
+          onmouseenter="previewBKTree(${item._wordIdx})"
+          onclick="selectWord('${item.word}', ${item._wordIdx})">
+        <div class="sug-freq-bg t" style="width:${pct}%"></div>
+        <span class="sug-left">${rank}<span class="sug-word">${item.word}</span>${context}</span>
+        <span class="sug-right"><span class="sug-dist">d=${item.distance}</span></span>
+      </li>`;
+  }).join('');
+
+  cont.style.display = 'block';
 }
 
 function clearSuggestions() {
@@ -2759,6 +4064,18 @@ function togglePassword(inputId, btn) {
     btn.innerHTML = eyeOpen;
     btn.title = 'Show password';
   }
+}
+
+// ── Smooth scrolling for Timeline ─────────────────────────────
+function scrollToPhase(phaseId) {
+  const el = document.getElementById(phaseId);
+  if (!el) return;
+  // Scroll modal content wrapper if it exists, otherwise basic scrollIntoView
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  
+  // Briefly highlight the section
+  el.classList.add('hl');
+  setTimeout(() => el.classList.remove('hl'), 1500);
 }
 
 </script>
