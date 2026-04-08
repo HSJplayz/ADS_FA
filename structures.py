@@ -101,7 +101,7 @@ class TrieNode:
     A single node in the Trie.
 
     Each node represents one character along a path from the root.
-    If is_end is True, the path from root to this node spells a complete word.
+    If is_end is True, the path from root to  this node spells a complete word.
 
     Uses __slots__ to reduce per-node memory overhead across ~25k nodes.
     """
@@ -373,7 +373,7 @@ class BKTree:
         query: str,
         max_dist: int = 2,
         k: int = 10,
-    ) -> tuple[list[dict], list[dict], list[dict]]:
+    ) -> tuple[list[dict], list[dict], list[dict], dict]:
         """
         Find all words within edit distance max_dist of the query word.
 
@@ -420,4 +420,4 @@ class BKTree:
         suggestions.sort(key=lambda x: x['distance'])
 
         # Cap list sizes to keep the JSON response payload manageable
-        return suggestions[:k], checked[:100], pruned[:100]
+        return suggestions[:k], checked[:100], pruned[:100], {'checked_count': len(checked), 'pruned_count': len(pruned)}

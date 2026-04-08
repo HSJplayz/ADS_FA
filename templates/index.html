@@ -2037,8 +2037,16 @@ Height ≤ 2·log(N+1)</pre>
           <span class="bk-legend-chip match">★ Match</span>
           <span class="bk-legend-chip checked">✓ Checked</span>
           <span class="bk-legend-chip pruned">✗ Pruned</span>
-          <span class="bk-live-stat">Checked: <span class="c" id="bk-c-count">0</span> &nbsp;|&nbsp; Pruned: <span class="p" id="bk-p-count">0</span> &nbsp;|&nbsp; Matches: <span class="m" id="bk-m-count">0</span></span>
+          <span class="bk-live-stat">Checked: <span class="c" id="bk-c-count">0</span> &nbsp;|&nbsp; Pruned: <span class="p" id="bk-p-count">0</span> &nbsp;|&nbsp; Matches: <span class="m" id="bk-m-count">0</span> &nbsp;|&nbsp; Total: <span id="bk-t-count">0</span></span>
           <button class="replay-btn" onclick="replayBK()">↺ Replay</button>
+        </div>
+        <!-- Matches list (populated by JS) -->
+        <div id="bk-matches-section" style="display:none; margin-bottom:0.85rem;">
+          <div style="font-size:0.6rem;text-transform:uppercase;letter-spacing:.1em;color:#ffd60a;margin-bottom:0.45rem;display:flex;align-items:center;gap:0.4rem;">
+            <span style="display:inline-block;width:3px;height:10px;background:#ffd60a;border-radius:2px;"></span>
+            Matched Words — within edit distance
+          </div>
+          <div id="bk-matches-list" style="display:flex;flex-wrap:wrap;gap:0.35rem;"></div>
         </div>
         <div id="bk-expl" style="font-family: var(--font-mono); font-size: 0.85rem; margin-bottom: 1rem; color: var(--text); background: rgba(255,255,255,0.05); padding: 0.75rem; border-radius: 6px; min-height: 2.5rem; display: flex; align-items: center; justify-content: center; text-align: center;">Waiting...</div>
         <canvas id="bk-canvas"></canvas>
@@ -2296,17 +2304,17 @@ function getSentenceContext() {
 function onInput() {
   if (mode === 'suggest') {
     clearTimeout(acTimer);
-    acTimer = setTimeout(doAutocomplete, 120);
+    acTimer = setTimeout(() => doAutocomplete(false), 120);  // no history on keystroke
   }
 }
 
 function handleAction() {
-  if (mode === 'suggest') doAutocomplete();
+  if (mode === 'suggest') doAutocomplete(true);  // save history only on explicit submit
   else doAutocorrect();
 }
 
 /* ── Autocomplete (sentence-aware) ── */
-async function doAutocomplete() {
+async function doAutocomplete(saveHistory = false) {
   const full = input.value;
   if (!full.trim()) { clearSuggestions(); return; }
 
@@ -2323,7 +2331,7 @@ async function doAutocomplete() {
   input._sentenceCtx = ctx;
   sugFocusIdx = -1;
 
-  addToHistory(full.trim(), 'suggest');
+  if (saveHistory) addToHistory(full.trim(), 'suggest');  // only on explicit submit
   renderSuggestions(res.suggestions, 'suggest', prefix);
   renderTriePath(res.path, prefix);
   updateStats(res.stats, 'suggest');
@@ -2349,12 +2357,13 @@ async function doAutocorrect() {
     input._sentenceCorrections = null;
     input._sentenceWords       = null;
     input._sentenceResults     = null;
+    input._singleWordResult    = res; // cache for DP table preview on hover
     sugFocusIdx = -1;
 
     addToHistory(words[0], 'correct');
     renderSuggestions(res.suggestions, 'correct', words[0]);
     renderDPTable(res.dp_table, res.dp_rows, res.dp_cols);
-    renderBKTree(res.checked, res.pruned);
+    renderBKTree(res.checked, res.pruned, res.suggestions, res.stats);
     updateStats(res.stats, 'correct');
     switchTab('dp');
     return;
@@ -2426,7 +2435,7 @@ async function doAutocorrect() {
   if (cachedResults[firstIdx]) {
     const r = cachedResults[firstIdx];
     renderDPTable(r.dp_table, r.dp_rows, r.dp_cols);
-    renderBKTree(r.checked, r.pruned);
+    renderBKTree(r.checked, r.pruned, r.suggestions, r.stats);
     updateStats(r.stats, 'correct');
   }
   switchTab('dp');
@@ -2464,8 +2473,13 @@ function renderSuggestions(items, modeType, query) {
       : item.word;
     const dist  = modeType === 'correct'
       ? `<span class="sug-dist">d=${item.distance}</span>` : '';
+      
+    const onEnter = modeType === 'correct' 
+      ? ` onmouseenter="previewAutocorrectDP('${item.word}')"` : '';
+
     return `
       <li class="suggestion-item${topCls}" style="animation-delay:${i * 25}ms"
+          ${onEnter}
           onclick="selectWord('${item.word}')">
         <div class="sug-freq-bg ${bgClass}" style="width:${pct}%"></div>
         <span class="sug-left">${rank}<span class="sug-word">${word}</span></span>
@@ -2488,7 +2502,7 @@ function selectWord(word, wordIdx) {
     const cached = input._sentenceResults?.[wordIdx];
     if (cached) {
       renderDPTable(cached.dp_table, cached.dp_rows, cached.dp_cols);
-      renderBKTree(cached.checked, cached.pruned);
+      renderBKTree(cached.checked, cached.pruned, cached.suggestions, cached.stats);
       updateStats(cached.stats, 'correct');
       switchTab('dp');
     }
@@ -2516,12 +2530,24 @@ function selectWord(word, wordIdx) {
   clearSuggestions();
 }
 
-/* ── Preview BK-tree on hover (sentence mode) ── */
-function previewBKTree(wordIdx) {
-  const cached = input._sentenceResults?.[wordIdx];
+/* ── Preview DP Table & BK-tree on hover ── */
+function previewAutocorrectDP(targetWord, wordIdx) {
+  let cached;
+  if (wordIdx !== undefined) {
+    cached = input._sentenceResults?.[wordIdx];
+  } else {
+    cached = input._singleWordResult;
+  }
+  
   if (!cached) return;
-  renderDPTable(cached.dp_table, cached.dp_rows, cached.dp_cols);
-  renderBKTree(cached.checked, cached.pruned);
+  
+  const dpCols = ['', ...targetWord.split('')];
+  const dpTable = cached.dp_tables ? cached.dp_tables[targetWord] : cached.dp_table;
+  
+  if (dpTable) {
+    renderDPTable(dpTable, cached.dp_rows, dpCols);
+  }
+  renderBKTree(cached.checked, cached.pruned, cached.suggestions, cached.stats);
   updateStats(cached.stats, 'correct');
 }
 
@@ -2541,7 +2567,7 @@ function renderSentenceCorrections(allSuggestions, words, corrections) {
     const context = `<span style="opacity:0.55;font-size:0.72rem;"> (was: ${item._originalWord})</span>`;
     return `
       <li class="suggestion-item${topCls}" style="animation-delay:${i * 25}ms"
-          onmouseenter="previewBKTree(${item._wordIdx})"
+          onmouseenter="previewAutocorrectDP('${item.word}', ${item._wordIdx})"
           onclick="selectWord('${item.word}', ${item._wordIdx})">
         <div class="sug-freq-bg t" style="width:${pct}%"></div>
         <span class="sug-left">${rank}<span class="sug-word">${item.word}</span>${context}</span>
@@ -2739,22 +2765,53 @@ function replayBK() {
   _bkNodes.forEach(n => n.vis = false);
   document.getElementById('bk-c-count').textContent = '0';
   document.getElementById('bk-p-count').textContent = '0';
-  document.getElementById('bk-m-count').textContent = '0';
+  // Matches + Total stay as-is — they are real counts, not animated
   _runBKAnim();
 }
 
-function renderBKTree(checked, pruned) {
-  _bkData = { checked, pruned };
-  document.getElementById('bk-placeholder').style.display   = 'none';
-  document.getElementById('bk-anim-wrap').style.display     = 'block';
+function renderBKTree(checked, pruned, suggestions, actualStats) {
+  suggestions = suggestions || [];
+  actualStats = actualStats || {};
+  _bkData = { checked, pruned, suggestions, actualStats };
+  document.getElementById('bk-placeholder').style.display = 'none';
+  document.getElementById('bk-anim-wrap').style.display   = 'block';
+
+  // ── Matches section: use res.suggestions directly (not filtered from capped checked) ──
+  const matchesSection = document.getElementById('bk-matches-section');
+  const matchesList    = document.getElementById('bk-matches-list');
+  if (suggestions.length > 0) {
+    matchesList.innerHTML = suggestions.map(m => `
+      <span style="
+        display:inline-flex; align-items:center; gap:0.3rem;
+        background:rgba(255,214,10,.08); border:1px solid rgba(255,214,10,.35);
+        border-radius:5px; padding:0.2rem 0.55rem;
+        font-family:var(--font-mono); font-size:0.78rem; color:#ffd60a;
+      ">
+        <span style="font-weight:600">${m.word}</span>
+        <span style="font-size:0.65rem; opacity:0.7">d=${m.distance}</span>
+      </span>`).join('');
+    matchesSection.style.display = 'block';
+  } else {
+    matchesList.innerHTML = '<span style="font-size:0.78rem;color:var(--muted)">No words found within edit distance.</span>';
+    matchesSection.style.display = 'block';
+  }
+
+  // ── Set all counters immediately from actual stats (not capped sample) ──
+  const realChecked = actualStats.nodes_visited ?? checked.length;
+  const realPruned  = actualStats.nodes_pruned  ?? pruned.length;
+  const realMatches = actualStats.matches        ?? suggestions.length;
+  document.getElementById('bk-m-count').textContent = realMatches;
+  document.getElementById('bk-t-count').textContent = realChecked + realPruned;
+  // Checked + Pruned animate from 0 → real total via _runBKAnim,
+  // but store real final values so animation can clamp to them
+  _bkData._realChecked = realChecked;
+  _bkData._realPruned  = realPruned;
 
   const canvas = document.getElementById('bk-canvas');
-  // Always recalculate from current CSS width
   const cssW = canvas.getBoundingClientRect().width || 1060;
   const PAD = 16;
   const perRow = Math.max(1, Math.floor((cssW - PAD * 2) / (_BK_W + _BK_GX)));
 
-  // Calculate exact height needed
   const checkedRows = Math.ceil(Math.max(checked.length, 1) / perRow);
   const prunedRows  = Math.ceil(Math.max(pruned.length,  1) / perRow);
   const sepY        = PAD + checkedRows * (_BK_H + _BK_GY) + 18;
@@ -2770,7 +2827,7 @@ function renderBKTree(checked, pruned) {
   checked.forEach((c, i) => {
     _bkNodes.push({
       word: c.word, dist: c.distance,
-      type: c.distance <= 2 ? 'match' : 'checked',
+      type: c.distance <= (actualStats.max_dist ?? 2) ? 'match' : 'checked',
       x: PAD + (i % perRow) * (_BK_W + _BK_GX),
       y: PAD + Math.floor(i / perRow) * (_BK_H + _BK_GY),
       vis: false
@@ -2789,7 +2846,6 @@ function renderBKTree(checked, pruned) {
   _bkIdx = 0;
   document.getElementById('bk-c-count').textContent = '0';
   document.getElementById('bk-p-count').textContent = '0';
-  document.getElementById('bk-m-count').textContent = '0';
   _runBKAnim();
 }
 
@@ -2805,16 +2861,22 @@ function _runBKAnim() {
 }
 
 function _updateBKCounts(idx) {
-  let c = 0, p = 0, m = 0;
+  let c = 0, p = 0;
   for (let i = 0; i <= idx; i++) {
     const t = _bkNodes[i].type;
-    if (t === 'match') m++;
-    else if (t === 'checked') c++;
+    if (t === 'match' || t === 'checked') c++;
     else p++;
   }
-  document.getElementById('bk-c-count').textContent = c;
-  document.getElementById('bk-p-count').textContent = p;
-  document.getElementById('bk-m-count').textContent = m;
+  // Scale animated count to real total if we have it
+  const total = _bkNodes.length;
+  const realC = _bkData?._realChecked ?? c;
+  const realP = _bkData?._realPruned  ?? p;
+  const scaledC = total > 0 ? Math.round((c / total) * realC) : c;
+  const scaledP = total > 0 ? Math.round((p / total) * realP) : p;
+  // At last frame, show exact real totals
+  const isLast = idx >= _bkNodes.length - 1;
+  document.getElementById('bk-c-count').textContent = isLast ? realC : scaledC;
+  document.getElementById('bk-p-count').textContent = isLast ? realP : scaledP;
 }
 
 function _drawBK(latestIdx) {

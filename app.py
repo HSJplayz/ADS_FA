@@ -249,11 +249,18 @@ def autocorrect():
         })
 
     t0 = time.perf_counter()
-    suggestions, checked, pruned = bktree.search(word, max_dist=max_dist, k=k)
+    suggestions, checked, pruned, bk_counts = bktree.search(word, max_dist=max_dist, k=k)
 
     # Attach corpus frequency to each suggestion for display
     for suggestion in suggestions:
         suggestion['frequency'] = word_freq.get(suggestion['word'], 1)
+
+    # Build DP tables for ALL suggestions so the UI can preview them on hover
+    dp_tables = {}
+    for sug in suggestions[:k]:
+        target = sug['word']
+        _, table = edit_distance(word, target)
+        dp_tables[target] = table
 
     # Build the full DP table for the top suggestion (used for the animated grid)
     best_match = suggestions[0]['word'] if suggestions else word
@@ -265,15 +272,17 @@ def autocorrect():
         'suggestions':   suggestions[:k],
         'checked':       checked,
         'pruned':        pruned,
-        'dp_table':      dp_table,
+        'dp_table':      dp_table,                  # default for best_match
+        'dp_tables':     dp_tables,                 # tables for all suggestions
         'dp_rows':       [''] + list(word),         # row headers (source word)
         'dp_cols':       [''] + list(best_match),   # col headers (target word)
         'best_match':    best_match,
         'best_distance': best_dist,
+        'original_word': word,
         'stats': {
             'time_ms':       elapsed_ms,
-            'nodes_visited': len(checked),
-            'nodes_pruned':  len(pruned),
+            'nodes_visited': bk_counts['checked_count'],
+            'nodes_pruned':  bk_counts['pruned_count'],
             'matches':       len(suggestions),
         },
     })
